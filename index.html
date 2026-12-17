@@ -1,0 +1,2563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<title>無線×冷却塔IoT 学習アプリ</title>
+<!-- PWA設定（追加） -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#14305c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="冷却塔IoT">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+:root{
+  --navy:#14305c;--navy2:#21467f;--navy3:#e7edf6;
+  --bg:#f2f4f7;--card:#fff;--line:#dbe1e8;--txt:#1b2533;--mut:#5d6a7a;
+  --rf:#0b8585;--rfbg:#e2f4f3;      /* 無線 */
+  --net:#6a46c2;--netbg:#efeafb;    /* ネットワーク */
+  --ins:#2d8640;--insbg:#e6f3e8;    /* 計装 */
+  --warn:#c4372f;--warnbg:#fbe9e7;  /* 注意 */
+  --amb:#c27c00;--ambbg:#fff4dc;
+  --safeT:env(safe-area-inset-top,0px);--safeB:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif;font-size:16px;line-height:1.7}
+button{font:inherit;color:inherit}
+h1,h2,h3,h4{line-height:1.35;margin:0}
+p{margin:.35em 0}
+svg{display:block;max-width:100%}
+svg text{font-family:-apple-system,"Hiragino Sans",sans-serif}
+
+/* ---------- header ---------- */
+#hdr{position:sticky;top:0;z-index:30;background:var(--navy);color:#fff;padding:calc(var(--safeT) + 8px) 12px 8px;display:flex;align-items:center;gap:8px;min-height:52px}
+#hdr .ttl{flex:1;font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#hdr .hbtn{background:rgba(255,255,255,.14);border:0;border-radius:10px;padding:6px 12px;font-size:14px;color:#fff}
+#hdr .hbtn[hidden]{display:none}
+
+/* ---------- views ---------- */
+.view{display:none;padding:12px 12px calc(84px + var(--safeB))}
+.view.on{display:block}
+.wrap{max-width:720px;margin:0 auto}
+
+/* ---------- home ---------- */
+.hero{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:18px;padding:16px;margin-bottom:14px}
+.hero h1{font-size:20px}
+.hero p{font-size:13.5px;opacity:.9}
+.pbar{height:10px;background:rgba(255,255,255,.2);border-radius:6px;overflow:hidden;margin-top:10px}
+.pbar i{display:block;height:100%;background:#7fe0d8;width:0;transition:width .6s}
+.hero .pnum{font-size:13px;margin-top:4px}
+.chcard{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:16px;padding:12px;margin-bottom:10px;border:1px solid var(--line);width:100%;text-align:left}
+.chcard .no{flex:0 0 46px;height:46px;border-radius:12px;background:var(--navy3);color:var(--navy);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px}
+.chcard.done .no{background:var(--ins);color:#fff}
+.chcard .cb{flex:1;min-width:0}
+.chcard .ct{font-weight:700;font-size:15.5px}
+.chcard .cs{font-size:12.5px;color:var(--mut);line-height:1.5}
+.chcard .st{font-size:11.5px;margin-top:3px;display:flex;gap:6px;flex-wrap:wrap}
+.chip{display:inline-block;font-size:11px;padding:1px 8px;border-radius:20px;background:var(--bg);color:var(--mut);border:1px solid var(--line)}
+.chip.ok{background:var(--insbg);color:var(--ins);border-color:#bfe0c5}
+.chip.imp{background:var(--warnbg);color:var(--warn);border-color:#f2c6c1}
+.legend{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 12px;font-size:12px}
+.goal{background:var(--card);border:2px solid var(--navy);border-radius:16px;padding:12px 14px;margin:14px 0}
+.goal b{color:var(--navy)}
+
+/* ---------- lesson tabs ---------- */
+#ltabs{position:sticky;top:calc(52px + var(--safeT));z-index:20;background:var(--bg);display:flex;gap:6px;overflow-x:auto;padding:8px 12px;margin:-12px -12px 10px;border-bottom:1px solid var(--line);scrollbar-width:none}
+#ltabs::-webkit-scrollbar{display:none}
+#ltabs button{flex:0 0 auto;border:1px solid var(--line);background:#fff;border-radius:20px;padding:5px 12px;font-size:13px;white-space:nowrap}
+#ltabs button.on{background:var(--navy);border-color:var(--navy);color:#fff}
+#ltabs button.seen:not(.on){border-color:#9fb3cf}
+
+/* ---------- lesson ---------- */
+.ls{display:none}
+.ls.on{display:block;animation:fi .25s}
+@keyframes fi{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.lh{font-size:19px;color:var(--navy);margin:4px 0 10px;display:flex;align-items:center;gap:8px}
+.lh small{font-size:12px;color:var(--mut);font-weight:400}
+.k{background:var(--card);border-radius:14px;padding:12px 14px;margin:10px 0;border-left:5px solid var(--line);position:relative}
+.k::before{display:block;font-size:11.5px;font-weight:700;letter-spacing:.04em;margin-bottom:2px}
+.k1{background:var(--navy);color:#fff;border-left-color:#7fe0d8;font-size:16.5px;font-weight:600}
+.k1::before{content:"① ひとことで";color:#9fe6df}
+.k2{border-left-color:var(--amb)}.k2::before{content:"② たとえると";color:var(--amb)}
+.k3{border-left-color:var(--navy2)}.k3::before{content:"③ 技術的なしくみ";color:var(--navy2)}
+.k4{border-left-color:var(--rf)}.k4::before{content:"④ 冷却塔・製品の実例";color:var(--rf)}
+.k5{border-left-color:var(--ins);background:#f7fbf7}.k5::before{content:"⑤ 実務で判断できること";color:var(--ins)}
+.k1 .g{color:#fff;border-bottom-color:#9fe6df}
+.k ul{margin:.3em 0;padding-left:1.2em}
+.k li{margin:.15em 0}
+.fig{background:var(--card);border-radius:16px;padding:10px;margin:10px 0;border:1px solid var(--line)}
+.fig figcaption,.cap{font-size:12.5px;color:var(--mut);text-align:center;margin-top:4px;line-height:1.5}
+.note{font-size:12.5px;color:var(--mut);line-height:1.55}
+.formula{background:var(--navy3);border-radius:10px;padding:8px 10px;margin:6px 0;font-family:"SF Mono",Menlo,monospace;font-size:14px;overflow-x:auto;white-space:nowrap}
+.sym{font-size:12.5px;color:var(--mut);margin:2px 0 6px;line-height:1.55}
+.pt{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.pt>div{background:var(--card);border-radius:12px;padding:10px;border:1px solid var(--line);font-size:13.5px;line-height:1.5}
+.pt>div b{display:block;color:var(--navy);font-size:14px;margin-bottom:2px}
+@media(max-width:340px){.pt{grid-template-columns:1fr}}
+
+/* terms */
+.g{font-weight:700;border-bottom:2px dotted;cursor:pointer;padding:0 1px}
+.g-rf{color:var(--rf);border-color:var(--rf)}
+.g-net{color:var(--net);border-color:var(--net)}
+.g-ins{color:var(--ins);border-color:var(--ins)}
+.g-warn{color:var(--warn);border-color:var(--warn)}
+.lg{display:inline-flex;align-items:center;gap:4px}
+.lg i{width:10px;height:10px;border-radius:3px;display:inline-block}
+
+/* maker box */
+.maker{background:#f6f8fb;border:1.5px solid #9fb3cf;border-radius:14px;padding:10px 12px;margin:10px 0;font-size:14px}
+.maker .mh{font-weight:700;color:var(--navy);font-size:13.5px;display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.maker .mh::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--navy)}
+.maker ul{margin:.2em 0;padding-left:1.2em}
+.maker .src{font-size:11.5px;color:var(--mut);margin-top:4px;line-height:1.5}
+.tbc{display:inline-block;background:var(--warnbg);color:var(--warn);border:1px solid #f0b9b3;border-radius:6px;font-size:11.5px;font-weight:700;padding:0 6px;margin:0 2px;line-height:1.6}
+.gen{display:inline-block;background:var(--navy3);color:var(--navy);border-radius:6px;font-size:11px;font-weight:700;padding:0 6px;margin-right:4px}
+
+/* controls */
+.seg{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.seg button{flex:1 1 auto;min-width:60px;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:10px;padding:7px 8px;font-size:13.5px;font-weight:600}
+.seg button.on{background:var(--navy);color:#fff}
+.ctl{display:flex;align-items:center;gap:10px;margin:8px 0;font-size:13.5px}
+.ctl label{flex:0 0 auto;min-width:72px;color:var(--mut)}
+.ctl input[type=range]{flex:1;accent-color:var(--navy);height:32px}
+.ctl output{min-width:72px;text-align:right;font-weight:700;color:var(--navy)}
+.readout{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:6px;margin:8px 0}
+.readout div{background:var(--navy3);border-radius:10px;padding:6px 8px;text-align:center;font-size:11.5px;color:var(--mut);line-height:1.35}
+.readout b{display:block;font-size:17px;color:var(--navy)}
+.res{border-radius:12px;padding:8px 12px;font-size:14px;margin:8px 0;font-weight:600}
+.res.ok{background:var(--insbg);color:var(--ins)}
+.res.ng{background:var(--warnbg);color:var(--warn)}
+.res.mid{background:var(--ambbg);color:var(--amb)}
+
+/* table */
+.tw{overflow-x:auto;margin:10px 0;border-radius:12px;border:1px solid var(--line);background:#fff}
+table{border-collapse:collapse;width:100%;font-size:13px;min-width:460px}
+th,td{border-bottom:1px solid var(--line);padding:7px 8px;text-align:left;vertical-align:top;line-height:1.45}
+thead th{background:var(--navy);color:#fff;font-weight:600;position:sticky;top:0}
+tbody th{background:#f6f8fb;color:var(--navy);white-space:nowrap}
+td.good{color:var(--ins);font-weight:700}
+td.bad{color:var(--warn);font-weight:700}
+
+/* accordion */
+details.acc{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:8px 0;overflow:hidden}
+details.acc summary{list-style:none;padding:11px 14px;font-weight:700;display:flex;align-items:center;gap:8px;cursor:pointer}
+details.acc summary::-webkit-details-marker{display:none}
+details.acc summary::after{content:"＋";margin-left:auto;color:var(--mut)}
+details.acc[open] summary::after{content:"－"}
+details.acc .ab{padding:0 14px 12px;font-size:14.5px}
+.ic{flex:0 0 28px;height:28px;border-radius:8px;background:var(--navy3);display:flex;align-items:center;justify-content:center;font-size:15px}
+
+/* device grid */
+.dgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(100px,1fr));gap:8px;margin:10px 0}
+.dgrid button{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 4px;font-size:12.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:4px}
+.dgrid button.on{border:2px solid var(--navy);background:var(--navy3)}
+.dgrid svg{width:40px;height:40px}
+.dinfo{background:var(--card);border-radius:14px;padding:12px;border:1px solid var(--line);font-size:14.5px;min-height:90px}
+.dinfo h4{color:var(--navy);margin-bottom:4px}
+
+/* bottom bar */
+#bbar{position:fixed;left:0;right:0;bottom:0;z-index:30;background:#fff;border-top:1px solid var(--line);padding:6px 10px calc(6px + var(--safeB));display:flex;gap:8px}
+#bbar button{flex:1;border:0;background:transparent;border-radius:12px;padding:6px 2px;font-size:11.5px;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:1px}
+#bbar button svg{width:24px;height:24px}
+#bbar button.on{color:var(--navy);font-weight:700}
+#bbar.lesson button{flex-direction:row;justify-content:center;font-size:15px;font-weight:700;padding:11px 4px;gap:4px}
+#bbar.lesson .bp{background:var(--bg);color:var(--navy)}
+#bbar.lesson .bn{background:var(--navy);color:#fff;flex:1.6}
+#bbar.lesson .bi{flex:.7;color:var(--mut);font-size:12.5px;font-weight:600}
+#bbar button:disabled{opacity:.35}
+
+/* complete */
+.donebox{background:var(--card);border-radius:16px;padding:14px;margin:16px 0;border:2px dashed #9fb3cf;text-align:center}
+.donebtn{border:0;background:var(--ins);color:#fff;border-radius:12px;padding:12px 18px;font-weight:700;font-size:15px;width:100%;margin-top:6px}
+.donebtn.is{background:var(--insbg);color:var(--ins);border:1.5px solid var(--ins)}
+
+/* sheet */
+#sheetBg{position:fixed;inset:0;background:rgba(10,20,40,.45);z-index:50;opacity:0;pointer-events:none;transition:opacity .2s}
+#sheetBg.on{opacity:1;pointer-events:auto}
+#sheet{position:fixed;left:0;right:0;bottom:0;z-index:51;background:#fff;border-radius:20px 20px 0 0;padding:10px 16px calc(18px + var(--safeB));max-height:78vh;overflow-y:auto;transform:translateY(105%);transition:transform .25s;-webkit-overflow-scrolling:touch}
+#sheet.on{transform:none}
+#sheet .grab{width:40px;height:5px;border-radius:3px;background:#cfd6df;margin:0 auto 10px}
+#sheet h3{font-size:18px;color:var(--navy);margin-bottom:4px}
+#sheet .cat{font-size:11.5px;font-weight:700;margin-bottom:6px}
+#sheet .close{display:block;width:100%;margin-top:12px;border:0;border-radius:12px;background:var(--bg);padding:11px;font-weight:700;color:var(--navy)}
+.sh-sec{margin:8px 0;padding:8px 10px;background:var(--bg);border-radius:10px;font-size:14px}
+.sh-sec b{color:var(--navy);display:block;font-size:12.5px}
+
+/* glossary */
+#gq{width:100%;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;margin-bottom:8px;background:#fff}
+.gitem{display:block;width:100%;text-align:left;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin-bottom:6px}
+.gitem b{font-size:15px}
+.gitem span{display:block;font-size:12.5px;color:var(--mut);line-height:1.45}
+
+/* quiz */
+.quiz{background:var(--card);border-radius:16px;padding:12px;border:1px solid var(--line);margin:12px 0}
+.qhd{display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:var(--mut);margin-bottom:6px}
+.qbar{height:6px;background:var(--bg);border-radius:4px;overflow:hidden;margin-bottom:10px}
+.qbar i{display:block;height:100%;background:var(--navy);transition:width .3s}
+.qq{font-weight:700;font-size:15.5px;margin-bottom:8px;line-height:1.55}
+.qo{display:block;width:100%;text-align:left;border:1.5px solid var(--line);background:#fff;border-radius:12px;padding:10px 12px;margin:7px 0;font-size:14.5px;line-height:1.5}
+.qo.c{border-color:var(--ins);background:var(--insbg)}
+.qo.w{border-color:var(--warn);background:var(--warnbg)}
+.qo:disabled{color:var(--txt)}
+.qexp{border-radius:12px;padding:10px 12px;margin-top:8px;font-size:14px;background:var(--bg)}
+.qexp .v{font-weight:800;font-size:15px;margin-bottom:2px}
+.qexp .v.c{color:var(--ins)}.qexp .v.w{color:var(--warn)}
+.qnext{width:100%;margin-top:10px;border:0;background:var(--navy);color:#fff;border-radius:12px;padding:12px;font-weight:700}
+.qscore{text-align:center;padding:8px 0}
+.qscore .big{font-size:38px;font-weight:800;color:var(--navy)}
+.qrev{font-size:13px;text-align:left;margin-top:8px}
+.qrev div{padding:6px 8px;border-radius:8px;margin:4px 0;background:var(--bg)}
+.qrev .x{color:var(--warn);font-weight:700}
+
+/* checklist */
+.chk label{display:flex;gap:10px;align-items:flex-start;background:#fff;border:1px solid var(--line);border-radius:12px;padding:9px 12px;margin:6px 0;font-size:14.5px;line-height:1.5}
+.chk input{width:22px;height:22px;flex:0 0 22px;accent-color:var(--ins);margin-top:1px}
+
+/* anim */
+@keyframes ring{from{transform:scale(.04);opacity:.9}to{transform:scale(1);opacity:0}}
+.ring{animation:ring 2.4s linear infinite;fill:none;transform-box:fill-box;transform-origin:center;vector-effect:non-scaling-stroke}
+@keyframes dash{to{stroke-dashoffset:-24}}
+.flow{stroke-dasharray:6 6;animation:dash 1s linear infinite}
+@keyframes blink{50%{opacity:.25}}
+.blink{animation:blink 1.2s infinite}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.25)}}
+.pin{cursor:pointer}
+.pin circle.pc{transform-box:fill-box;transform-origin:center;animation:pulse 1.8s infinite}
+@media (prefers-reduced-motion:reduce){.ring,.flow,.blink,.pin circle.pc{animation:none}}
+.mt{margin-top:14px}
+.small{font-size:12.5px}
+.center{text-align:center}
+.reset{display:block;margin:20px auto 0;border:1px solid var(--line);background:#fff;color:var(--mut);border-radius:10px;padding:8px 14px;font-size:13px}
+/* ---------- backup / restore（追加） ---------- */
+.bk{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin:14px 0}
+.bk .bkh{font-weight:700;color:var(--navy);font-size:15px;margin-bottom:2px}
+.bk .bkrow{display:flex;gap:8px;margin-top:8px}
+.bk .bkrow button{flex:1;border:1.5px solid var(--navy);background:#fff;color:var(--navy);border-radius:12px;padding:10px 6px;font-weight:700;font-size:14px}
+.bk .bkrow button.pri{background:var(--navy);color:#fff}
+.bk input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header id="hdr">
+  <button class="hbtn" id="backBtn" hidden>‹ 目次</button>
+  <div class="ttl" id="hdrTitle">無線×冷却塔IoT 学習</div>
+  <button class="hbtn" id="glosBtn" aria-label="用語集">用語</button>
+</header>
+
+<!-- ================= HOME ================= -->
+<main id="home" class="view on"><div class="wrap">
+  <div class="hero">
+    <h1>冷却塔のセンサーから<br>PCまでデータが届く仕組み</h1>
+    <p>無線の原理 → 通信方式 → システム構成 → 計装 → 冷却塔への実装 → 実務演習の順に、図とアニメーションで学びます。</p>
+    <div class="pbar"><i id="pfill"></i></div>
+    <div class="pnum" id="pnum">学習完了 0 / 6 章</div>
+  </div>
+  <div class="legend">
+    <span class="lg"><i style="background:var(--rf)"></i>無線技術</span>
+    <span class="lg"><i style="background:var(--net)"></i>ネットワーク</span>
+    <span class="lg"><i style="background:var(--ins)"></i>計装・センサー</span>
+    <span class="lg"><i style="background:var(--warn)"></i>注意・トラブル</span>
+    <span class="note">※色付きの用語はタップすると説明が出ます</span>
+  </div>
+  <div id="chlist"></div>
+  <div class="goal"><b>ゴール：</b>「冷却塔のセンサー → 無線子機 → 親機 → LAN → PC」の流れを、各区間の信号・通信方式・注意点まで含めて<b>自分で設計・説明できる</b>こと。</div>
+  <div class="maker"><div class="mh">このアプリの情報の扱い</div>
+    <p class="small"><span class="gen">一般原理</span>は無線・計装の一般的な技術内容です。製品固有の内容は枠付きの「メーカー資料」ボックスに分け、公開カタログ・メーカー掲載情報で確認できたものだけを載せています。確認できないものは <span class="tbc">要確認</span> と表示しています。製品仕様は改訂されることがあるため、設計・発注の前には必ず最新のカタログ・取扱説明書で確認してください（2026年12月時点の確認）。</p>
+  </div>
+  <div class="bk" id="bkBox">
+    <div class="bkh">学習データのバックアップ・復元</div>
+    <p class="note">学習完了・閲覧履歴・テスト結果・チェックリストをJSONファイルに保存できます。機種変更やPWA化の前に保存しておくと、復元で元に戻せます。</p>
+    <div class="bkrow">
+      <button type="button" class="pri" id="bkExport">バックアップを保存</button>
+      <button type="button" id="bkImport">ファイルから復元</button>
+    </div>
+    <input type="file" id="bkFile">
+  </div>
+  <button class="reset" id="resetBtn">学習記録をリセット</button>
+</div></main>
+
+<!-- ================= GLOSSARY ================= -->
+<main id="glos" class="view"><div class="wrap">
+  <input id="gq" type="search" placeholder="用語を検索（例：LoRa、4-20mA）">
+  <div id="glist"></div>
+</div></main>
+
+<!-- ================= TESTS ================= -->
+<main id="tests" class="view"><div class="wrap" id="testsWrap"></div></main>
+
+<!-- ================= CHAPTER ================= -->
+<main id="chap" class="view"><div class="wrap">
+<nav id="ltabs"></nav>
+<div id="lessons">
+
+<!-- ===================== 第1章 ===================== -->
+<section class="ls" data-ch="1" data-t="電波とは">
+  <h2 class="lh">電波とは何か</h2>
+  <div class="k k1">電波は、アンテナから空間へ広がっていく「電気と磁気の波」。線をつながなくても、離れた場所へエネルギーと情報を運べます。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 170" role="img" aria-label="アンテナから電波が広がる図">
+      <defs><clipPath id="cp11"><rect x="0" y="0" width="340" height="170"/></clipPath></defs>
+      <g clip-path="url(#cp11)">
+        <circle class="ring" cx="52" cy="78" r="150" stroke="#0b8585" stroke-width="2"/>
+        <circle class="ring" style="animation-delay:.8s" cx="52" cy="78" r="150" stroke="#0b8585" stroke-width="2"/>
+        <circle class="ring" style="animation-delay:1.6s" cx="52" cy="78" r="150" stroke="#0b8585" stroke-width="2"/>
+      </g>
+      <rect x="30" y="92" width="44" height="40" rx="6" fill="#14305c"/>
+      <line x1="52" y1="92" x2="52" y2="48" stroke="#14305c" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="52" cy="46" r="4" fill="#14305c"/>
+      <text x="52" y="150" font-size="12" text-anchor="middle" fill="#1b2533">送信機（子機）</text>
+      <rect x="266" y="92" width="44" height="40" rx="6" fill="#21467f"/>
+      <line x1="288" y1="92" x2="288" y2="48" stroke="#21467f" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="288" cy="46" r="4" fill="#21467f"/>
+      <text x="288" y="150" font-size="12" text-anchor="middle" fill="#1b2533">受信機（親機）</text>
+      <text x="170" y="24" font-size="12.5" text-anchor="middle" fill="#0b8585" font-weight="700">ケーブルなしで情報が届く</text>
+    </svg>
+    <figcaption>アンテナから波が同心円状に広がり、遠くほど弱くなる</figcaption>
+  </figure>
+  <div class="k k2">池に石を投げると波紋が広がり、離れた所の浮きが揺れます。電波も同じで、送信側の<b class="g" data-g="antenna">アンテナ</b>が「石」、受信側のアンテナが「浮き」です。波紋は遠くへ行くほど小さくなる＝電波も遠くほど弱くなります。</div>
+  <div class="k k3">アンテナに高速で向きが変わる電流（交流）を流すと、周りに電界と磁界の変化が生まれ、それが光と同じ速さ（約30万km/秒）で空間を伝わります。これが<b class="g" data-g="radio">電波</b>です。受信側のアンテナはこの変化を受けて微弱な電流を生み、それを増幅・復調して情報を取り出します。</div>
+  <div class="k k4">冷却塔の温度を測る無線子機は、センサーの値を電波に「乗せて」送り、機械室や事務所の親機が受け取ります。冷却塔の上や屋上まで信号線を引く工事を減らせるのが無線化の最大の利点です。</div>
+  <div class="k k5">「無線＝線がない」ではなく「電波が届く道すじ（伝搬路）を設計するもの」と捉えられるようになります。この後の章は、その道すじを決める要素を一つずつ学びます。</div>
+</section>
+
+<section class="ls" data-ch="1" data-t="周波数と波長">
+  <h2 class="lh">周波数と波長</h2>
+  <div class="k k1"><b class="g" data-g="freq">周波数</b>＝1秒間に波が振動する回数。<b class="g" data-g="wavelength">波長</b>＝波1つ分の長さ。周波数が高いほど波長は短くなります。</div>
+  <div class="fig" data-w="lambda"></div>
+  <div class="k k2">縄跳びの縄を速く回す（周波数が高い）ほど、波の山と山の間隔（波長）は短くなります。速さ（光速）は一定なので、「回数×長さ＝一定」の関係です。</div>
+  <div class="k k3">
+    <div class="formula">λ = c ÷ f</div>
+    <div class="sym">λ（ラムダ）：波長［m］／ c：光速 ≒ 3×10<sup>8</sup>［m/s］／ f：周波数［Hz］<br>例：920MHzなら λ = 3×10<sup>8</sup> ÷ 920×10<sup>6</sup> ≒ <b>0.33m（約33cm）</b></div>
+    1MHz（メガヘルツ）＝1秒に100万回の振動。920MHzは1秒に9億2千万回振動する波です。
+  </div>
+  <div class="k k4">920MHz帯の子機に付いている棒状のアンテナが十数cm程度の長さなのは、波長（約33cm）の1/4〜1/2程度で効率よく電波を出せるためです（実際のアンテナ寸法は製品ごとに異なります）。</div>
+  <div class="k k5">周波数が分かれば波長が計算でき、「アンテナの大きさ」「障害物の回り込みやすさ」「必要な見通しの広さ」を見積もる出発点になります。</div>
+</section>
+
+<section class="ls" data-ch="1" data-t="920MHz帯">
+  <h2 class="lh">920MHz帯とは</h2>
+  <div class="k k1">日本で、センサーネットワークなどのIoT用に割り当てられている周波数帯。条件を満たした機器なら<b>免許なし</b>で使え、Wi‑Fi（2.4GHz）より遠くまで届きやすいのが特徴です。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 190" role="img" aria-label="周波数帯の比較">
+      <line x1="16" y1="120" x2="326" y2="120" stroke="#5d6a7a" stroke-width="1.5"/>
+      <text x="326" y="138" font-size="10" text-anchor="end" fill="#5d6a7a">周波数 高い →</text>
+      <text x="16" y="138" font-size="10" fill="#5d6a7a">← 低い</text>
+      <!-- 429 -->
+      <rect x="40" y="86" width="56" height="34" rx="6" fill="#e7edf6" stroke="#21467f"/>
+      <text x="68" y="102" font-size="11" text-anchor="middle" fill="#14305c" font-weight="700">429MHz帯</text>
+      <text x="68" y="115" font-size="9.5" text-anchor="middle" fill="#5d6a7a">特定小電力</text>
+      <!-- 920 -->
+      <rect x="120" y="66" width="80" height="54" rx="6" fill="#0b8585"/>
+      <text x="160" y="88" font-size="13" text-anchor="middle" fill="#fff" font-weight="800">920MHz帯</text>
+      <text x="160" y="104" font-size="9.5" text-anchor="middle" fill="#e2f4f3">LoRa・特小・Wi‑SUN等</text>
+      <text x="160" y="116" font-size="9.5" text-anchor="middle" fill="#e2f4f3">（サブギガ帯）</text>
+      <!-- 2.4 -->
+      <rect x="236" y="86" width="74" height="34" rx="6" fill="#efeafb" stroke="#6a46c2"/>
+      <text x="273" y="102" font-size="11" text-anchor="middle" fill="#6a46c2" font-weight="700">2.4GHz帯</text>
+      <text x="273" y="115" font-size="9.5" text-anchor="middle" fill="#5d6a7a">Wi‑Fi・Bluetooth</text>
+      <!-- arrows -->
+      <text x="160" y="160" font-size="11.5" text-anchor="middle" fill="#0b8585" font-weight="700">回り込みやすく遠くへ届きやすい</text>
+      <text x="273" y="160" font-size="11" text-anchor="middle" fill="#6a46c2">高速だが届く距離は短め</text>
+      <text x="160" y="40" font-size="11" text-anchor="middle" fill="#1b2533">波長 約33cm</text>
+      <text x="273" y="60" font-size="11" text-anchor="middle" fill="#1b2533">約12.5cm</text>
+      <text x="68" y="60" font-size="11" text-anchor="middle" fill="#1b2533">約70cm</text>
+    </svg>
+    <figcaption>※図の横幅は比例ではありません（概念図）</figcaption>
+  </figure>
+  <div class="k k2">道路にたとえると、2.4GHz帯は「車が多い都心の高速道路」（速いが混雑し、遠くへは行きにくい）、920MHz帯は「郊外の一般道」（速度は控えめだが遠くまで行ける）イメージです。</div>
+  <div class="k k3">
+    <span class="gen">一般原理・制度</span>総務省の資料では、920MHz帯のアクティブ系小電力無線システムのうち<b class="g" data-g="tokusho">特定小電力無線局</b>は、920.5〜928.1MHzを使い、免許手続きなしで開設できる無線局と整理されています。空中線電力（送信出力）は20mW以下・1mW以下の区分があります。
+    <ul>
+      <li>電波を出す前に周囲が空いているか確かめる<b class="g" data-g="carrier">キャリアセンス</b>や、送信時間の制限などのルールがある（技術基準：ARIB STD‑T108）</li>
+      <li>免許不要でも、<b>技適（工事設計認証）を取った機器</b>をそのまま使うことが前提。アンテナの改造・交換は不可の場合がある <span class="tbc">機器ごとに要確認</span></li>
+    </ul>
+  </div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：920MHz帯を使う製品の例</div>
+      <ul>
+        <li><b>ハカルプラス LoRa無線機（HLRシリーズ）</b>：920MHz帯のLoRa変調方式を使用。無線申請・免許は不要とカタログに記載。</li>
+        <li><b>エム・システム技研「くにまる」</b>：920MHz帯のワイヤレス製品群。工事設計認証取得済みモジュールを内蔵し、免許申請不要と案内されている。</li>
+      </ul>
+      <div class="src">出典：ハカルプラス LoRa無線機カタログ／エム・システム技研「くにまる」製品案内（メーカー掲載情報）</div>
+    </div>
+  </div>
+  <div class="k k5">「なぜ工場IoTで920MHz帯が選ばれるのか（距離・回り込み・免許不要）」と「何に注意が要るのか（出力の上限、送信時間制限、改造不可）」を説明できます。</div>
+</section>
+
+<section class="ls" data-ch="1" data-t="周波数と距離">
+  <h2 class="lh">周波数と通信距離の関係</h2>
+  <div class="k k1">同じ送信出力・同じ距離なら、<b>周波数が低いほど受信側に届く電力が大きい</b>（アンテナ条件が同じ場合）。だから920MHzは2.4GHzより遠くまで届きやすいのです。</div>
+  <div class="fig" data-w="fspl"></div>
+  <div class="k k2">ジョウロの水をまくイメージ。遠くへ行くほど水は広く薄く広がります（距離の影響）。さらに、受け止める「バケツ（アンテナの実効的な大きさ）」は波長が長いほど大きくなるため、低い周波数の方が多く受け止められます。</div>
+  <div class="k k3">障害物が何もない理想空間での弱まり方を<b class="g" data-g="fspl">自由空間伝搬損失</b>と呼びます。
+    <div class="formula">L[dB] = 20log₁₀(d) + 20log₁₀(f) + 32.44</div>
+    <div class="sym">L：自由空間伝搬損失［dB］／ d：距離［km］／ f：周波数［MHz］<br>距離が2倍になると約6dB、周波数が2倍になると約6dB損失が増えます。</div>
+    <b class="g" data-g="db">dB（デシベル）</b>は「何倍か」を足し算で扱える単位で、3dB≒2倍、10dB＝10倍、20dB＝100倍です。
+  </div>
+  <div class="k k4">この式は<b>障害物ゼロ・地面の影響なし</b>の理論値です。冷却塔周辺は鋼製の架台・ケーシング、配管、建屋があり、実際の損失はこれより大きくなります。カタログの「見通し○km」もメーカーが良好な条件で確認した値であり、現場でそのまま出るとは限りません。</div>
+  <div class="k k5">「距離が倍になると何dB不利になるか」「2.4GHzから920MHzに変えると何dB有利か」をざっくり見積もれるようになります。</div>
+</section>
+
+<section class="ls" data-ch="1" data-t="回折・反射・減衰">
+  <h2 class="lh">電波の回折・反射・減衰</h2>
+  <div class="k k1">電波は「まっすぐ進む」だけでなく、障害物の裏へ<b class="g" data-g="diff">回り込み（回折）</b>、金属などで<b class="g" data-g="refl">はね返り（反射）</b>、物の中を通るときに<b class="g" data-g="atten">弱まります（減衰・吸収）</b>。</div>
+  <div class="fig" data-w="prop"></div>
+  <div class="k k2">音で考えると分かりやすいです。塀の向こうの声が聞こえる（回折）、体育館で声が響く（反射）、厚いドア越しだと小さく聞こえる（減衰）。低い音ほど回り込みやすいのと同じく、<b>波長の長い（周波数の低い）電波ほど回り込みやすい</b>傾向があります。</div>
+  <div class="k k3">
+    <ul>
+      <li><b>回折</b>：障害物の大きさが波長に比べて小さいほど回り込みやすい。920MHz（約33cm）は2.4GHz（約12.5cm）より有利。</li>
+      <li><b>反射</b>：金属面はほぼ全反射。反射波と直接波が重なると、強め合う所・打ち消し合う所ができる（<b class="g" data-g="multipath">マルチパス</b>）。子機を数十cm動かすだけで受信強度が大きく変わることがあるのはこのため。</li>
+      <li><b>減衰・吸収</b>：コンクリート・水分・人体などに吸収されて弱まる。</li>
+    </ul>
+  </div>
+  <div class="k k4">冷却塔は鋼製の架台・ケーシング・配管が密集した「反射体のかたまり」です。塔の裏側に置いた子機と親機の間は、直接波がなく回折波や反射波だけで通信していることもあり、通信が不安定になる原因になります。</div>
+  <div class="k k5">「場所を少し変えたら直った」という現象を、マルチパスや回折で説明できるようになり、子機・アンテナ位置の調整という対策が取れます。</div>
+</section>
+
+<section class="ls" data-ch="1" data-t="障害物と冷却塔">
+  <h2 class="lh">障害物の影響と冷却塔</h2>
+  <div class="k k1">電波にとって一番やっかいなのは<b>金属</b>（遮断・反射）、次に<b>水・コンクリート</b>（吸収）。冷却塔はこの3つがそろった環境です。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 200" role="img" aria-label="材質ごとの電波の通りやすさ">
+      <text x="10" y="18" font-size="12" fill="#14305c" font-weight="700">材質ごとの電波の通りにくさ（定性的な目安）</text>
+      <g font-size="12" fill="#1b2533">
+        <text x="10" y="48">木・樹脂・ガラス</text><rect x="120" y="36" width="50" height="16" rx="4" fill="#2d8640"/><text x="178" y="48" font-size="11" fill="#2d8640">通りやすい</text>
+        <text x="10" y="78">人体・樹木</text><rect x="120" y="66" width="95" height="16" rx="4" fill="#c27c00"/><text x="222" y="78" font-size="11" fill="#c27c00">水分で吸収</text>
+        <text x="10" y="108">コンクリート</text><rect x="120" y="96" width="140" height="16" rx="4" fill="#d9661f"/><text x="266" y="108" font-size="11" fill="#d9661f">大きく減衰</text>
+        <text x="10" y="138">水（水槽・散水）</text><rect x="120" y="126" width="150" height="16" rx="4" fill="#c4372f"/><text x="276" y="138" font-size="11" fill="#c4372f">強く吸収</text>
+        <text x="10" y="168">金属（鋼板・架台）</text><rect x="120" y="156" width="196" height="16" rx="4" fill="#14305c"/><text x="218" y="168" font-size="11" fill="#fff" text-anchor="middle">ほぼ遮断＋反射</text>
+      </g>
+      <text x="10" y="194" font-size="10" fill="#5d6a7a">※厚さ・含水量・周波数で大きく変わるため、数値ではなく順位のイメージです</text>
+    </svg>
+  </figure>
+  <figure class="fig">
+    <svg viewBox="0 0 340 210" role="img" aria-label="冷却塔周辺の電波の様子">
+      <rect x="0" y="180" width="340" height="30" fill="#e8ecf1"/>
+      <!-- tower -->
+      <rect x="110" y="60" width="110" height="100" fill="#9fb3cf" stroke="#14305c" stroke-width="2"/>
+      <rect x="140" y="38" width="50" height="22" fill="#9fb3cf" stroke="#14305c" stroke-width="2"/>
+      <g stroke="#14305c" stroke-width="3"><line x1="116" y1="160" x2="116" y2="180"/><line x1="214" y1="160" x2="214" y2="180"/><line x1="165" y1="160" x2="165" y2="180"/></g>
+      <line x1="110" y1="170" x2="220" y2="170" stroke="#14305c" stroke-width="3"/>
+      <text x="165" y="115" font-size="11" text-anchor="middle" fill="#14305c" font-weight="700">冷却塔（鋼製）</text>
+      <!-- child behind -->
+      <rect x="228" y="140" width="22" height="18" rx="3" fill="#0b8585"/><line x1="239" y1="140" x2="239" y2="126" stroke="#0b8585" stroke-width="3"/>
+      <text x="262" y="152" font-size="10.5" fill="#0b8585">子機A（塔の裏）</text>
+      <!-- child top -->
+      <rect x="196" y="26" width="22" height="18" rx="3" fill="#0b8585"/><line x1="207" y1="26" x2="207" y2="10" stroke="#0b8585" stroke-width="3"/>
+      <text x="224" y="22" font-size="10.5" fill="#0b8585">子機B（塔の上部）</text>
+      <!-- parent -->
+      <rect x="16" y="126" width="26" height="22" rx="3" fill="#14305c"/><line x1="29" y1="126" x2="29" y2="108" stroke="#14305c" stroke-width="3"/>
+      <text x="29" y="168" font-size="10.5" text-anchor="middle" fill="#14305c">親機</text>
+      <!-- links -->
+      <line class="flow" x1="34" y1="110" x2="204" y2="16" stroke="#2d8640" stroke-width="2.5"/>
+      <text x="96" y="50" font-size="10.5" fill="#2d8640" font-weight="700">見通しあり：安定</text>
+      <path d="M36 128 L110 140" stroke="#c4372f" stroke-width="2.5" stroke-dasharray="4 4"/>
+      <text x="40" y="196" font-size="10.5" fill="#c4372f" font-weight="700">金属に遮られる</text>
+      <path class="flow" d="M36 120 Q 165 -10 236 128" fill="none" stroke="#c27c00" stroke-width="1.8"/>
+      <text x="250" y="96" font-size="10" fill="#c27c00">回折・反射だけ</text>
+      <text x="250" y="108" font-size="10" fill="#c27c00">→不安定になりやすい</text>
+    </svg>
+    <figcaption>同じ塔でも、子機の位置で通信品質が大きく変わる（概念図）</figcaption>
+  </figure>
+  <div class="k k2">金属の塔は電波にとって「鏡の壁」。壁の裏に隠れた人には声が届きにくく、壁より高い所に立てば遠くまで声が届きます。</div>
+  <div class="k k3">金属は電波をほとんど通さず反射します。また、アンテナのすぐ近くに金属があると、アンテナの特性（指向性・整合）自体が変わり、性能が落ちます。水は920MHz帯の電波をよく吸収するため、散水中の飛沫や水槽も損失要因です。</div>
+  <div class="k k4">冷却塔では、①子機の<b>アンテナを塔の上端より高く</b>、または親機側から見通せる面に出す、②<b>金属製の盤の中にアンテナを入れない</b>（外部アンテナを盤外へ）、③架台の鋼材や配管から距離を取る、が基本対策です。
+    <div class="maker"><div class="mh">メーカー資料：ハカルプラス</div>
+      カタログでは「制御盤内に入れた状態でも見通し1.5km」「見通し5km」と記載（メーカーの検証条件での値）。冷却塔の鋼製ケーシングの陰など、見通しがない場合の距離はカタログからは判断できません <span class="tbc">現地試験で要確認</span>
+      <div class="src">出典：ハカルプラス LoRa無線機カタログ。同社は通信確認キットの貸し出し・通信テスト訪問サービスも案内しています。</div>
+    </div>
+  </div>
+  <div class="k k5">現地調査で「子機をどこに付け、アンテナをどちらへ向け、どの高さに出すか」を根拠をもって決められます。</div>
+</section>
+
+<section class="ls" data-ch="1" data-t="アンテナ">
+  <h2 class="lh">アンテナの役割</h2>
+  <div class="k k1">アンテナは「電気信号 ⇔ 電波」の変換器。<b>向き（偏波）・高さ・周りの金属</b>で性能が大きく変わります。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 170" role="img" aria-label="無指向性アンテナの放射パターン">
+      <text x="85" y="16" font-size="12" text-anchor="middle" fill="#14305c" font-weight="700">横から見た放射のイメージ</text>
+      <ellipse cx="55" cy="90" rx="44" ry="26" fill="#e2f4f3" stroke="#0b8585"/>
+      <ellipse cx="115" cy="90" rx="44" ry="26" fill="#e2f4f3" stroke="#0b8585"/>
+      <line x1="85" y1="50" x2="85" y2="130" stroke="#14305c" stroke-width="4" stroke-linecap="round"/>
+      <text x="85" y="152" font-size="10.5" text-anchor="middle" fill="#1b2533">真上・真下には弱い</text>
+      <text x="85" y="165" font-size="10.5" text-anchor="middle" fill="#1b2533">水平方向に強い（ドーナツ型）</text>
+      <text x="255" y="16" font-size="12" text-anchor="middle" fill="#14305c" font-weight="700">偏波（向き）をそろえる</text>
+      <line x1="210" y1="50" x2="210" y2="110" stroke="#2d8640" stroke-width="4" stroke-linecap="round"/>
+      <line x1="300" y1="50" x2="300" y2="110" stroke="#2d8640" stroke-width="4" stroke-linecap="round"/>
+      <text x="255" y="84" font-size="20" text-anchor="middle" fill="#2d8640">○</text>
+      <line x1="210" y1="130" x2="210" y2="160" stroke="#c4372f" stroke-width="4" stroke-linecap="round"/>
+      <line x1="285" y1="145" x2="315" y2="145" stroke="#c4372f" stroke-width="4" stroke-linecap="round"/>
+      <text x="255" y="152" font-size="20" text-anchor="middle" fill="#c4372f">×</text>
+    </svg>
+    <figcaption>棒状（ホイップ）アンテナは、親機・子機とも同じ向き（通常は垂直）にそろえる</figcaption>
+  </figure>
+  <div class="fig" data-w="fresnel"></div>
+  <div class="k k2">懐中電灯で考えます。光の筋（ビーム）の太さの分だけ空間が空いていないと、光は一部しか届きません。電波にも「通り道の太さ」があり、これを<b class="g" data-g="fresnel">フレネルゾーン</b>と呼びます。</div>
+  <div class="k k3">
+    <ul>
+      <li><b class="g" data-g="dbi">アンテナ利得（dBi）</b>：特定方向へ電波を集める度合い。利得が高いほど遠くへ届くが、向きの調整がシビアになる。</li>
+      <li>フレネルゾーン半径（中央）：<span class="formula" style="display:inline-block;padding:2px 8px">r ≒ 8.66×√(d÷f)</span><br><span class="sym">r：半径［m］／ d：送受信間の距離［km］／ f：周波数［GHz］。障害物はこの半径の6割程度より外に置くのが一般的な目安。</span></li>
+    </ul>
+  </div>
+  <div class="k k4">920MHzで1km離れた場合、中央付近では半径約9mの空間が必要になります。地面すれすれや冷却塔の架台の高さにアンテナを置くと、このゾーンが地面・塔で欠けて損失が増えます。<b>アンテナを高く上げる</b>ことが効く理由です。</div>
+  <div class="k k5">「アンテナを延長ケーブルで盤外・高所に出す」「親機と子機の偏波をそろえる」「金属面から離す」の判断ができます。延長ケーブルは損失が増えるため、使える部材は <span class="tbc">メーカー指定品か要確認</span>。</div>
+</section>
+
+<section class="ls" data-ch="1" data-t="出力と受信感度">
+  <h2 class="lh">送信出力と受信感度</h2>
+  <div class="k k1">通信できるかどうかは「<b>受信した電力 ＞ 受信機が聞き取れる最小の電力（受信感度）</b>」かどうか。その差（余裕）が大きいほど安定します。</div>
+  <div class="fig" data-w="budget"></div>
+  <div class="k k2">ささやき声でも、聞く人の耳が良ければ届きます。「声の大きさ＝<b class="g" data-g="dbm">送信出力</b>」「耳の良さ＝<b class="g" data-g="sens">受信感度</b>」「距離や壁＝損失」です。</div>
+  <div class="k k3">
+    <div class="formula">受信電力 = 送信出力 + アンテナ利得 − 損失</div>
+    <div class="sym">単位はすべてdBm／dB。dBmは「1mWを0dBmとした電力の大きさ」。20mW ≒ 13dBm、1mW＝0dBm、−100dBm＝0.0000000001mW。</div>
+    受信電力が受信感度を上回った分を<b class="g" data-g="margin">マージン（余裕）</b>と呼びます。人の出入り・雨・季節（樹木の葉）で受信強度は上下するため、マージンを確保して設計します。必要なマージン量は設計基準・メーカー推奨による <span class="tbc">要確認</span>。
+  </div>
+  <div class="k k4">920MHz帯特定小電力無線局は送信出力の上限が決まっている（20mW以下）ため、出力を上げて距離を稼ぐことはできません。そこで<b>「受信感度を良くする」方向に工夫したのがLoRa</b>です（第2章）。現場では、親機・子機に表示される<b class="g" data-g="rssi">RSSI</b>（受信信号強度）を記録して、余裕を確認します。</div>
+  <div class="k k5">「出力の上限は法律で決まっている → 距離を伸ばすには受信感度・アンテナ高さ・設置場所で稼ぐ」という設計の考え方が身につきます。</div>
+  <div class="quiz" data-quiz="c1"></div>
+</section>
+
+<!-- ===================== 第2章 ===================== -->
+<section class="ls" data-ch="2" data-t="アナログとデジタル">
+  <h2 class="lh">アナログ通信とデジタル通信</h2>
+  <div class="k k1">アナログ通信は「値そのもの」を波の形で送る。デジタル通信は値を<b>0と1の列</b>にして送る。デジタルは多少ノイズが乗っても0か1かを判定し直せるので、<b>元の値を正確に復元</b>できます。</div>
+  <div class="fig" data-w="adnoise"></div>
+  <div class="k k2">アナログは「口頭の伝言ゲーム」：伝えるたびに少しずつ内容がずれる。デジタルは「数字を書いたメモの手渡し」：多少紙が汚れても数字は読み取れる。</div>
+  <div class="k k3">デジタル通信では、受信側が「しきい値より上なら1、下なら0」と判定します。ノイズがしきい値を越えるほど大きくならない限り、データは完全に元どおり。さらに<b class="g" data-g="crc">誤り検出（CRC等）</b>で壊れたデータを見つけ、捨てたり再送したりできます。</div>
+  <div class="k k4">冷却塔の温度センサーの出力（4〜20mA）は<b>アナログ信号</b>です。無線子機はこれを<b class="g" data-g="adc">A/D変換</b>で数値にし、デジタルデータとして無線で送ります。つまり「センサー〜子機はアナログ、子機〜親機はデジタル」です（第4章で詳しく）。</div>
+  <div class="k k5">「どこまでがアナログで、どこからがデジタルか」を区間ごとに分けて考えられるようになり、ノイズ・誤差の原因がどの区間にあるかを切り分けられます。</div>
+</section>
+
+<section class="ls" data-ch="2" data-t="ASK・FSK・PSK">
+  <h2 class="lh">変調：ASK・FSK・PSK</h2>
+  <div class="k k1">0と1を電波に乗せる方法が<b class="g" data-g="mod">変調</b>。波の<b>「大きさ」</b>を変えるのがASK、<b>「周波数（細かさ）」</b>を変えるのがFSK、<b>「タイミング（位相）」</b>を変えるのがPSKです。</div>
+  <div class="fig" data-w="mod"></div>
+  <div class="k k2">懐中電灯で信号を送るとき、①明るさを変える（ASK）、②点滅の速さを変える（FSK）、③点滅のリズムを途中でずらす（PSK）、の3通りが考えられます。</div>
+  <div class="k k3">
+    <ul>
+      <li><b class="g" data-g="ask">ASK</b>（振幅偏移変調）：仕組みが簡単。ただし電波の強さが距離やノイズで変わると誤りやすい。</li>
+      <li><b class="g" data-g="fsk">FSK</b>（周波数偏移変調）：1と0で周波数を切り替える。電波の強弱の影響を受けにくく、回路も比較的簡単で消費電力が小さい。<b>920MHz帯の小電力無線でよく使われる系統</b>。</li>
+      <li><b class="g" data-g="psk">PSK</b>（位相偏移変調）：波の位相を反転させる。効率は良いが受信回路が複雑。</li>
+    </ul>
+    もとの波（何も情報を乗せていない波）を<b class="g" data-g="carrierw">搬送波</b>と呼びます。
+  </div>
+  <div class="k k4">上のビット列（例：温度データの一部）をタップして0/1を変えてみてください。FSKは「1のときだけ波が細かくなる」様子が分かります。次のGFSKは、このFSKを改良した方式です。</div>
+  <div class="k k5">製品カタログの「変調方式：GFSK」「LoRa」などの記載が、何を変えて情報を運んでいるのかを読み取れるようになります。</div>
+</section>
+
+<section class="ls" data-ch="2" data-t="GFSK">
+  <h2 class="lh">GFSK（ガウシアンFSK）</h2>
+  <div class="k k1">GFSKは、FSKの<b>周波数の切り替えを「なめらか」にした方式</b>。急な切り替えをやめることで、電波が使う周波数の幅が狭くなり、隣のチャネルへ迷惑をかけにくくなります。</div>
+  <div class="fig" data-w="gfsk"></div>
+  <div class="k k2">車の運転で、急ハンドル（FSK）は同乗者が揺さぶられ、隣の車線にはみ出しやすい。ゆるやかなハンドル操作（GFSK）なら、自分の車線（割り当てられた周波数幅）の中に収まります。</div>
+  <div class="k k3">
+    <p><b>なぜ周波数変化を滑らかにするのか：</b>FSKでは0→1の瞬間に周波数が急に跳びます。急な変化は、たくさんの余分な周波数成分（スペクトルの裾）を生み、決められたチャネル幅からはみ出します。</p>
+    <p><b class="g" data-g="gauss">ガウシアンフィルター</b>は、0/1の四角い信号を「釣鐘型（ガウス分布）」でならす<b>ローパスフィルター</b>です。これを通してから周波数を変えるので、変化がなめらかになり、電波の幅が狭くなります。</p>
+    <p>なめらかさの度合いは<b class="g" data-g="bt">BT積</b>で表します（B：フィルターの帯域幅［Hz］× T：1ビットの時間［s］）。BTが小さいほど滑らかで幅は狭いが、隣のビットとの重なり（<b class="g" data-g="isi">符号間干渉</b>）が増えて判定しにくくなります。</p>
+  </div>
+  <div class="pt">
+    <div><b>メリット</b>周波数の利用効率が良い（狭い帯域に収まる）／電波の強弱に強い／回路が簡単で低消費電力／比較的高速（数十〜数百kbps級の機器が多い）</div>
+    <div><b>デメリット</b>LoRaと比べると受信感度で不利で、同じ出力なら届く距離は短め／ノイズより弱い信号は受信できない／BTを下げすぎると誤りが増える</div>
+  </div>
+  <div class="k k4">GFSKは、Bluetoothや920MHz帯の多くの小電力無線（Wi‑SUN系の一部など）で使われる方式です。距離が足りない分は、<b>中継器や<b class="g" data-g="multihop">マルチホップ</b>（子機同士でバケツリレー）</b>で補う設計がよく見られます。
+    <div class="maker"><div class="mh">メーカー資料：エム・システム技研「くにまる」</div>
+      920MHz帯・<b>マルチホップ方式</b>でネットワークを構築し、見通し1kmまで届くと案内されています。変調方式（GFSKかどうか等）は今回確認した資料には記載がありません <span class="tbc">要確認</span>
+      <div class="src">出典：エム・システム技研「くにまる」ワイヤレスモニタリングシステム製品案内（メーカー掲載情報）</div>
+    </div>
+  </div>
+  <div class="k k5">「GFSK方式の機器＝データ量に強く、距離は中継で稼ぐ」「LoRa方式＝1ホップで遠くへ、ただし低速」という性格の違いで機器を選べます。</div>
+</section>
+
+<section class="ls" data-ch="2" data-t="LoRa・チャープ">
+  <h2 class="lh">LoRaとチャープ信号</h2>
+  <div class="k k1"><b class="g" data-g="lora">LoRa</b>は、周波数が時間とともに<b>連続的に上がっていく「チャープ信号」</b>を使う変調方式。ノイズに埋もれるほど弱い電波でも受信でき、少ない電力で遠くまで届きます。</div>
+  <div class="fig" data-w="chirp"></div>
+  <div class="k k2">鳥のさえずり「ピューイッ」のように、低い音から高い音へ滑らかに上がる音がチャープです。騒がしい工場でも「上がっていく音」というパターンを知っていれば、小さな音でも聞き分けられます。</div>
+  <div class="k k3">
+    <p><b class="g" data-g="chirp">チャープ（Chirp）</b>：決められた帯域幅（例：125kHz）の下端から上端まで、周波数を直線的に掃引（スイープ）する信号。上端に達したら下端に戻ります。</p>
+    <p><b>情報の乗せ方：</b>チャープを「どの周波数から始めるか（開始位置のずらし量）」でシンボル（数値）を表します。SF7なら1シンボルで2<sup>7</sup>＝128通り（7ビット分）の開始位置があります。</p>
+    <p><b>受信のしかた：</b>受信機は逆向きのチャープ（ダウンチャープ）を掛け合わせて「一定の周波数」に戻し（<b class="g" data-g="dechirp">逆拡散</b>）、その周波数を調べてシンボルを読み取ります。</p>
+    <p>LoRaはSemtech社が開発した変調技術（物理層）で、この方式を<b class="g" data-g="css">CSS（チャープ・スペクトラム拡散）</b>と呼びます。</p>
+  </div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：ハカルプラス HLRシリーズ</div>
+      「920MHz帯のLoRa変調方式を使用した無線機」で、親機のIoTゲートウェイ<b>HLR‑GW</b>まで最大見通し5km通信できるとしています。従来の920MHz帯特定小電力無線では中継器が必要だった場所でも届く、という位置づけです。
+      <div class="src">出典：ハカルプラス LoRa無線機 製品情報・カタログ（メーカー掲載情報）</div>
+    </div>
+  </div>
+  <div class="k k5">「なぜLoRaは中継器なしで遠くまで届くのか」を、チャープ＋逆拡散の仕組みで説明できるようになります。</div>
+</section>
+
+<section class="ls" data-ch="2" data-t="スペクトラム拡散">
+  <h2 class="lh">スペクトラム拡散と「弱い電波でも受信できる理由」</h2>
+  <div class="k k1"><b class="g" data-g="ss">スペクトラム拡散</b>は、データを<b>わざと広い周波数幅に薄く広げて</b>送る技術。受信側で元に戻すと信号だけが鋭く浮かび上がり、ノイズは薄いまま。だから<b>ノイズより弱い信号</b>でも取り出せます。</div>
+  <div class="fig" data-w="ss"></div>
+  <div class="k k2">大勢がガヤガヤ話す会場（ノイズ）で、友人が<b>同じ言葉をゆっくり何度も</b>繰り返してくれれば、一回一回は聞こえなくても、合わせると何を言ったか分かります。時間（と周波数幅）をかけて、確実さを買う方式です。</div>
+  <div class="k k3">
+    <p>受信のしやすさは<b class="g" data-g="snr">SNR（信号対雑音比）</b>で表します。普通の方式（GFSK等）は信号がノイズより十分大きい（SNRがプラス）必要があります。LoRaは逆拡散による<b class="g" data-g="pgain">処理利得</b>のおかげで、SNRが<b>マイナス（信号がノイズより弱い）</b>でも復調できます。</p>
+    <div class="formula">受信感度[dBm] ≒ −174 + 10log₁₀(BW) + NF + SNR<sub>必要</sub></div>
+    <div class="sym">−174：常温の熱雑音［dBm/Hz］／ BW：受信帯域幅［Hz］／ NF：受信機の雑音指数［dB］／ SNR<sub>必要</sub>：復調に必要なSNR［dB］<br>LoRa（Semtech社データシートの一般値）：SF7で約−7.5dB、SF12で約−20dB のSNRでも復調可能。</div>
+    <p>計算例（NF＝6dBと仮定、BW＝125kHz、SF12）：−174＋51＋6−20 ≒ <b>−137dBm</b>。これがLoRaの受信感度が非常に良い理由です。</p>
+  </div>
+  <div class="k k4">920MHz帯は送信出力の上限が決まっているため、「声を大きくする」ことはできません。LoRaは「耳を良くする」ことで、冷却塔が離れた敷地の端にあるような場合でも1ホップで届く可能性を高めます。ただし<b>金属で完全に遮られた電波は、どんな方式でも届きません</b>。</div>
+  <div class="k k5">「LoRaだから大丈夫」ではなく、「受信感度のマージン ＝ 見通し・設置で確保した分＋方式で稼いだ分」と分けて考えられるようになります。</div>
+</section>
+
+<section class="ls" data-ch="2" data-t="SFと帯域幅">
+  <h2 class="lh">SF（拡散率）と帯域幅・通信速度</h2>
+  <div class="k k1"><b class="g" data-g="sf">SF</b>を大きくすると<b>「遠くまで届くが、遅く、電池を食う」</b>。帯域幅を広げると<b>「速くなるが、感度は少し落ちる」</b>。距離と速度はトレードオフです。</div>
+  <div class="fig" data-w="sf"></div>
+  <div class="k k2">SFは「1文字をどれだけゆっくり発音するか」。ゆっくり話せば遠くの人にも伝わるが、同じ文章を話すのに時間がかかる。帯域幅は「声の高さの幅」で、広く使えばテンポよく話せます。</div>
+  <div class="k k3">
+    <div class="formula">シンボル時間 Ts = 2<sup>SF</sup> ÷ BW</div>
+    <div class="formula">ビットレート Rb = SF × (BW ÷ 2<sup>SF</sup>) × CR</div>
+    <div class="sym">SF：拡散率（7〜12）／ BW：帯域幅［Hz］（例：125kHz）／ CR：<b class="g" data-g="cr">符号化率</b>（例：4/5＝誤り訂正のための冗長分を除いた割合）／ Rb：ビットレート［bps］</div>
+    <p>SFを1つ上げるとシンボル時間は2倍、受信に必要なSNRは約2.5dB改善（より弱い信号を受信できる）。一方で<b>送信時間（電波を出している時間）</b>が長くなり、消費電力が増え、920MHz帯の送信時間制限にも引っかかりやすくなります。</p>
+  </div>
+  <div class="k k4">冷却塔の温度を1分ごとに送るような用途は、1回のデータ量が小さいため低速でも問題ありません。一方、振動の波形データ（1秒に数千点）をそのまま送るのはLoRaには不向きです（第5章）。
+    <div class="maker"><div class="mh">メーカー資料：ハカルプラス HLRシリーズ</div>
+      SF・帯域幅・送信周期の設定範囲は、今回確認したカタログ・製品情報には記載がありません <span class="tbc">要確認（取扱説明書・メーカー問い合わせ）</span>
+    </div>
+  </div>
+  <div class="k k5">「通信が不安定 → SFを上げる（遅くなる・電池が減る）」「データ量が多い → SFを下げるか方式を変える」というチューニングの方向性を判断できます。</div>
+</section>
+
+<section class="ls" data-ch="2" data-t="LoRaとLoRaWAN">
+  <h2 class="lh">LoRaとLoRaWANの違い</h2>
+  <div class="k k1"><b>LoRa＝電波の変調方式（物理層）</b>。<b class="g" data-g="lorawan">LoRaWAN</b>＝LoRaを使ってネットワークを組むための<b>通信規約（プロトコル）</b>。同じLoRaでも、LoRaWANを使わない独自方式（LoRaプライベート）もあります。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 250" role="img" aria-label="LoRaとLoRaWANの階層">
+      <text x="88" y="18" font-size="12.5" text-anchor="middle" fill="#14305c" font-weight="700">LoRaWAN方式</text>
+      <text x="252" y="18" font-size="12.5" text-anchor="middle" fill="#14305c" font-weight="700">LoRaプライベート方式</text>
+      <!-- left stack -->
+      <rect x="14" y="30" width="148" height="44" rx="8" fill="#efeafb" stroke="#6a46c2"/>
+      <text x="88" y="50" font-size="11.5" text-anchor="middle" fill="#6a46c2" font-weight="700">アプリケーション</text>
+      <text x="88" y="65" font-size="10" text-anchor="middle" fill="#5d6a7a">クラウド・監視画面</text>
+      <rect x="14" y="80" width="148" height="44" rx="8" fill="#fff4dc" stroke="#c27c00"/>
+      <text x="88" y="100" font-size="11.5" text-anchor="middle" fill="#c27c00" font-weight="700">LoRaWAN</text>
+      <text x="88" y="115" font-size="10" text-anchor="middle" fill="#5d6a7a">LoRa Alliance標準の規約</text>
+      <rect x="14" y="130" width="148" height="44" rx="8" fill="#e2f4f3" stroke="#0b8585"/>
+      <text x="88" y="150" font-size="11.5" text-anchor="middle" fill="#0b8585" font-weight="700">LoRa（変調）</text>
+      <text x="88" y="165" font-size="10" text-anchor="middle" fill="#5d6a7a">チャープ・スペクトラム拡散</text>
+      <!-- right stack -->
+      <rect x="178" y="30" width="148" height="44" rx="8" fill="#efeafb" stroke="#6a46c2"/>
+      <text x="252" y="50" font-size="11.5" text-anchor="middle" fill="#6a46c2" font-weight="700">アプリケーション</text>
+      <text x="252" y="65" font-size="10" text-anchor="middle" fill="#5d6a7a">ゲートウェイ内の画面等</text>
+      <rect x="178" y="80" width="148" height="44" rx="8" fill="#f2f4f7" stroke="#5d6a7a"/>
+      <text x="252" y="100" font-size="11.5" text-anchor="middle" fill="#1b2533" font-weight="700">メーカー独自の規約</text>
+      <text x="252" y="115" font-size="10" text-anchor="middle" fill="#5d6a7a">同一メーカー機器間で通信</text>
+      <rect x="178" y="130" width="148" height="44" rx="8" fill="#e2f4f3" stroke="#0b8585"/>
+      <text x="252" y="150" font-size="11.5" text-anchor="middle" fill="#0b8585" font-weight="700">LoRa（変調）</text>
+      <text x="252" y="165" font-size="10" text-anchor="middle" fill="#5d6a7a">ここは共通</text>
+      <line x1="14" y1="186" x2="326" y2="186" stroke="#dbe1e8"/>
+      <text x="88" y="206" font-size="10.5" text-anchor="middle" fill="#1b2533">端末→GW→ネットワークサーバー</text>
+      <text x="88" y="221" font-size="10.5" text-anchor="middle" fill="#1b2533">→アプリケーションサーバー</text>
+      <text x="88" y="238" font-size="10.5" text-anchor="middle" fill="#5d6a7a">他社製品と相互接続しやすい</text>
+      <text x="252" y="206" font-size="10.5" text-anchor="middle" fill="#1b2533">子機→親機（ゲートウェイ）で完結</text>
+      <text x="252" y="221" font-size="10.5" text-anchor="middle" fill="#1b2533">ネットワークサーバー不要</text>
+      <text x="252" y="238" font-size="10.5" text-anchor="middle" fill="#5d6a7a">他社製品とは基本つながらない</text>
+    </svg>
+  </figure>
+  <div class="k k2">LoRaは「電話回線（声を運ぶ線）」、LoRaWANは「その回線を使った共通の通話ルール（番号の付け方・つなぎ方）」。同じ回線でも、社内だけの独自ルールで話すこともできます。</div>
+  <div class="k k3">LoRaWANは、端末の認証・暗号化・<b class="g" data-g="adr">ADR（通信速度の自動調整）</b>などを定めた標準仕様で、ネットワークサーバーを中心にした構成をとります。一方、LoRaプライベートはLoRa変調だけを使い、上位の手順はメーカーが独自に決めます。</div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：ハカルプラス</div>
+      HLRシリーズは「<b>LoRa Private</b>で利用」と明記されています。つまりLoRaWANではなく、同社の子機とIoTゲートウェイ（HLR‑GW）の組み合わせで使うシステムです。他社のLoRaWAN機器と混在できるかは <span class="tbc">要確認</span>（基本的には別システムと考える）。
+      <div class="src">出典：ハカルプラス LoRa無線機 製品情報（メーカー掲載情報）</div>
+    </div>
+  </div>
+  <div class="k k5">「LoRa対応」と書かれた機器同士でも、<b>プロトコルが違えばつながらない</b>ことを理解し、異なるメーカー機器を組み合わせる前に確認すべき点が分かります。</div>
+</section>
+
+<section class="ls" data-ch="2" data-t="LoRa vs GFSK">
+  <h2 class="lh">LoRaとGFSKの比較</h2>
+  <div class="k k1"><b>LoRa＝遠く・少量・まばら</b>、<b>GFSK＝そこそこの距離・多め・頻繁</b>。冷却塔の温度や水位を数分おきに送るならLoRaが合い、データ量が多い・応答を速くしたい用途はGFSK系（＋中継）が候補です。</div>
+  <div class="tw"><table>
+    <thead><tr><th>項目</th><th>LoRa（CSS）</th><th>GFSK</th></tr></thead>
+    <tbody>
+      <tr><th>変調の考え方</th><td>チャープで広い帯域に拡散</td><td>周波数を滑らかに切替</td></tr>
+      <tr><th>通信距離</th><td class="good">長い（1ホップで遠くへ）</td><td>中程度（中継・マルチホップで延長）</td></tr>
+      <tr><th>通信速度</th><td>低速（SF・BWで変化。概ね数百bps〜十数kbps）</td><td class="good">比較的高速（機器により数十〜数百kbps）</td></tr>
+      <tr><th>消費電力</th><td>送信時間が長い分1回あたりは大。ただし送信回数を減らせば電池駆動に向く</td><td>1回の送信が短く済む。中継機は常時受信のため電力大</td></tr>
+      <tr><th>耐ノイズ性</th><td class="good">非常に強い（SNRがマイナスでも復調）</td><td>SNRがプラス必要</td></tr>
+      <tr><th>周波数の使い方</th><td>帯域を広く使う</td><td class="good">狭い帯域に収まる</td></tr>
+      <tr><th>向く用途</th><td>広い敷地に点在する低頻度の計測</td><td>データ量が多い・頻繁な通信・双方向制御</td></tr>
+    </tbody>
+  </table></div>
+  <p class="note">※速度の幅は一般的なチップ・設定での目安。実際の値は製品仕様で確認してください。</p>
+  <div class="k k2">LoRaは「遠くまで届く伝書鳩（少しずつ・確実に）」、GFSKは「近距離をこまめに走るバイク便（量が運べる・中継所で乗り継ぐ）」。</div>
+  <div class="k k3">
+    <p><b>なぜLoRaは遠距離向きか：</b>①スペクトラム拡散の処理利得で受信感度が非常に良い、②チャープは周波数ずれ・反射の影響に比較的強い、③速度を犠牲にして（SFを上げて）感度を稼げる。</p>
+    <p><b>GFSKはどんな場面か：</b>①データ量が多い・送信間隔が短い、②応答の速さが必要（制御信号など）、③多数の機器がメッシュ（マルチホップ）で中継し合う構成、④近距離で電波状況が良い場所。</p>
+  </div>
+  <div class="k k4">冷却塔が工場敷地の外れや別棟屋上にあり、親機までの間に建屋がある → <b>LoRa系</b>が候補。機械室内に密集した複数の塔で、多くの点を短い周期で取りたい → <b>GFSK系・マルチホップ</b>や有線も候補。どちらも最終判断は<b>現地の通信試験</b>で行います。</div>
+  <div class="k k5">要件（距離・点数・周期・電源・データ量）から方式を絞り込み、「なぜその方式を選んだか」を説明できるようになります。</div>
+  <div class="quiz" data-quiz="c2"></div>
+</section>
+
+<!-- ===================== 第3章 ===================== -->
+<section class="ls" data-ch="3" data-t="機器の役割">
+  <h2 class="lh">無線システムを構成する機器</h2>
+  <div class="k k1">データは「<b>測る → 変換して送る → 受けて集める → ネットワークに渡す → 見る</b>」の順に機器をリレーされます。機器ごとに「どの区間の担当か」を押さえるのがポイントです。</div>
+  <div data-w="devices"></div>
+  <div class="k k2">宅配便にたとえると、センサー＝荷物を作る人、子機＝集荷ドライバー、親機・ゲートウェイ＝営業所（ここで<b>トラック便から鉄道便へ積み替え</b>）、LAN＝鉄道網、PC＝受取人です。</div>
+  <div class="k k3">特に混同しやすいのは<b>親機とゲートウェイ</b>。親機は「無線で子機と話す機器」、<b class="g" data-g="gw">ゲートウェイ</b>は「異なる通信方式の間をつなぐ（変換する）機器」の総称です。1台で両方を兼ねる製品が多く、「無線親機兼ゲートウェイ」と考えると整理できます。</div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：各製品の位置づけ</div>
+      <ul>
+        <li><b>ハカルプラス HLR‑GW</b>：各LoRa無線機のデータを集約する「IoTゲートウェイ」（親機）。Ethernet接続、CSV形式で保存、データ転送方法はHTTP・FTP・Modbus/TCP。</li>
+        <li><b>ハカルプラス HLR‑A1 / A8 / A4C4 等</b>：アナログ・接点・RS‑485を入力してLoRaで送る子機。</li>
+        <li><b>エム・システム技研 WL40EW2</b>：くにまるのワイヤレスゲートウェイ（親機）。<b>WL40EW3</b>：Modbusマスタ機能・Modbus/TCP通信付の親機。<b>R3‑NW1</b>：リモートI/O R3シリーズ用くにまる通信カード（子機）。</li>
+        <li><b>エム・システム技研 DL30</b>：Webデータロガー（SDカードに記録、Webブラウザで閲覧、Modbus/TCPマスタ・スレーブ）。</li>
+      </ul>
+      <div class="src">出典：ハカルプラス製品情報・カタログ／エム・システム技研 くにまる製品案内・DL30仕様書（ES‑8571）。本アプリでは「DL‑30」をエム・システム技研のDL30として扱っています <span class="tbc">型式の対応は要確認</span></div>
+    </div>
+  </div>
+  <div class="k k5">見積・構成図を見たときに、各機器が「無線区間」「有線区間」「変換点」のどれを担当しているかを即答できるようになります。</div>
+</section>
+
+<section class="ls" data-ch="3" data-t="通信経路">
+  <h2 class="lh">データの通り道（通信経路）</h2>
+  <div class="k k1">1つのデータは、区間ごとに<b>まったく違う「形」と「通信方式」</b>に乗り換えながらPCに届きます。▶ボタンでデータの動きを追ってみましょう。</div>
+  <div class="fig" data-w="route"></div>
+  <div class="k k2">手紙を「手書き → スキャンしてFAX → 印刷して社内便」と運ぶようなもの。中身（温度の値）は同じでも、運ぶ形式は区間ごとに変わります。</div>
+  <div class="k k3">
+    <ul>
+      <li><b>センサー→子機</b>：電流（4〜20mA）や電圧の<b>アナログ信号</b>、または接点・RS‑485などの<b>有線</b>。</li>
+      <li><b>子機→親機</b>：920MHz帯の<b>無線</b>（LoRa等）。ここだけが電波。</li>
+      <li><b>親機→ロガー</b>：機器により<b class="g" data-g="mtcp">Modbus/TCP</b>（Ethernet）や<b class="g" data-g="rtu">Modbus‑RTU</b>（RS‑485）など。</li>
+      <li><b>ロガー・親機→PC</b>：工場<b class="g" data-g="lan">LAN</b>上の<b class="g" data-g="tcpip">TCP/IP</b>通信。PCはブラウザ（<b class="g" data-g="http">HTTP</b>）で画面を見たり、<b class="g" data-g="ftp">FTP</b>でファイルを取ったりする。</li>
+    </ul>
+  </div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：組み合わせの例</div>
+      ハカルプラスのHLR‑GWはEthernetでローカルPCや既存LAN（HUB経由）に接続でき、Webサーバー・モニタリングソフト付きと案内されています。くにまるの親機（WL40EW2等）はEthernet（10BASE‑T/100BASE‑TX）を持ちます。DL30はModbus/TCPマスタ機能を持ちます。<br>
+      「くにまる親機 → DL30」「HLR‑GW → DL30」のような<b>他機種との組み合わせ可否・設定方法</b>は <span class="tbc">要確認</span>（取扱説明書・メーカー問い合わせ）
+    </div>
+  </div>
+  <div class="k k5">トラブル時に「どの区間で止まっているか」を区間ごとに切り分けて調べる考え方（第6章）につながります。</div>
+</section>
+
+<section class="ls" data-ch="3" data-t="無線とLANは別物">
+  <h2 class="lh">無線通信とLAN（IP）通信は別物</h2>
+  <div class="k k1"><b>920MHzの無線区間にはIPアドレスはありません</b>（一般的な特小・LoRaプライベートの場合）。IPアドレスが登場するのは<b>親機のLANポートから先</b>だけ。親機が「通訳」として両者をつないでいます。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 250" role="img" aria-label="無線区間とLAN区間の違い">
+      <rect x="6" y="28" width="150" height="150" rx="12" fill="#e2f4f3" stroke="#0b8585" stroke-width="1.5"/>
+      <text x="81" y="20" font-size="12.5" text-anchor="middle" fill="#0b8585" font-weight="800">無線の世界（920MHz）</text>
+      <rect x="184" y="28" width="150" height="150" rx="12" fill="#efeafb" stroke="#6a46c2" stroke-width="1.5"/>
+      <text x="259" y="20" font-size="12.5" text-anchor="middle" fill="#6a46c2" font-weight="800">LANの世界（IP）</text>
+      <!-- child units -->
+      <g fill="#0b8585"><rect x="20" y="48" width="34" height="22" rx="4"/><rect x="20" y="88" width="34" height="22" rx="4"/><rect x="20" y="128" width="34" height="22" rx="4"/></g>
+      <g font-size="9.5" fill="#fff" text-anchor="middle"><text x="37" y="63">子機1</text><text x="37" y="103">子機2</text><text x="37" y="143">子機3</text></g>
+      <g font-size="9.5" fill="#0b8585"><text x="60" y="63">ID:01</text><text x="60" y="103">ID:02</text><text x="60" y="143">ID:03</text></g>
+      <g stroke="#0b8585" stroke-width="1.8" fill="none" class="flow"><path d="M88 59 L148 98"/><path d="M88 99 L148 100"/><path d="M88 139 L148 102"/></g>
+      <!-- gateway -->
+      <rect x="140" y="80" width="60" height="42" rx="8" fill="#14305c"/>
+      <text x="170" y="98" font-size="10.5" text-anchor="middle" fill="#fff" font-weight="700">親機</text>
+      <text x="170" y="112" font-size="9" text-anchor="middle" fill="#c9d7ea">（通訳）</text>
+      <!-- LAN side -->
+      <line x1="200" y1="101" x2="240" y2="101" stroke="#6a46c2" stroke-width="3"/>
+      <rect x="240" y="88" width="36" height="26" rx="4" fill="#6a46c2"/><text x="258" y="105" font-size="9" text-anchor="middle" fill="#fff">HUB</text>
+      <line x1="276" y1="101" x2="296" y2="60" stroke="#6a46c2" stroke-width="3"/>
+      <line x1="276" y1="101" x2="296" y2="140" stroke="#6a46c2" stroke-width="3"/>
+      <rect x="290" y="44" width="36" height="26" rx="4" fill="#fff" stroke="#6a46c2"/><text x="308" y="61" font-size="9" text-anchor="middle" fill="#6a46c2">PC</text>
+      <rect x="290" y="128" width="36" height="26" rx="4" fill="#fff" stroke="#6a46c2"/><text x="308" y="145" font-size="9" text-anchor="middle" fill="#6a46c2">ロガー</text>
+      <text x="220" y="80" font-size="9" fill="#6a46c2">192.168.1.100</text>
+      <text x="262" y="40" font-size="9" fill="#6a46c2">.1.20</text>
+      <text x="262" y="170" font-size="9" fill="#6a46c2">.1.50</text>
+      <!-- bottom compare -->
+      <g font-size="10.5" fill="#1b2533">
+        <text x="81" y="198" text-anchor="middle">住所＝機器ID・グループ番号</text>
+        <text x="81" y="213" text-anchor="middle">道＝電波（周波数・SF・CH）</text>
+        <text x="81" y="228" text-anchor="middle">ルール＝メーカー独自/LoRaWAN等</text>
+        <text x="259" y="198" text-anchor="middle">住所＝IPアドレス</text>
+        <text x="259" y="213" text-anchor="middle">道＝LANケーブル・Wi‑Fi</text>
+        <text x="259" y="228" text-anchor="middle">ルール＝TCP/IP・HTTP・Modbus/TCP</text>
+      </g>
+      <text x="170" y="246" font-size="10" text-anchor="middle" fill="#c4372f" font-weight="700">設定項目も、トラブルの原因も、確認方法も別物</text>
+    </svg>
+  </figure>
+  <div class="k k2">海外の取引先との通話。相手（子機）は英語、社内（LAN）は日本語。親機は<b>通訳</b>で、英語で聞いた内容を日本語で社内に伝えます。社内の内線番号（IPアドレス）を、海外の相手は知りません。</div>
+  <div class="k k3">
+    <ul>
+      <li><b>無線区間の設定</b>：周波数チャネル、グループ番号／ネットワークID、子機ID、SF・送信周期など。</li>
+      <li><b>LAN区間の設定</b>：<b class="g" data-g="ip">IPアドレス</b>、<b class="g" data-g="subnet">サブネットマスク</b>、<b class="g" data-g="dgw">デフォルトゲートウェイ</b>、ポート番号など。</li>
+      <li>親機はLAN側に1つのIPアドレスを持ち、無線側の子機のデータを「自分の中のデータ」としてLANへ公開します。</li>
+    </ul>
+  </div>
+  <div class="k k4">「PCに値が出ない」とき、PCのIP設定をいくら直しても<b>無線区間の問題（子機の電源・電波）</b>は直りません。逆に、子機のアンテナを替えても<b>LANの設定ミス</b>は直りません。親機の画面で「子機からの最終受信時刻」が更新されているかを見れば、どちらの世界の問題かを判断できます。</div>
+  <div class="k k5">トラブル時に最初に「無線側か、LAN側か」を切り分けられるようになります。これが現場対応で最も効く考え方です。</div>
+</section>
+
+<section class="ls" data-ch="3" data-t="IPアドレス">
+  <h2 class="lh">IPアドレス・サブネットマスク・デフォルトゲートウェイ</h2>
+  <div class="k k1"><b class="g" data-g="ip">IPアドレス</b>はLAN上の「住所」。<b class="g" data-g="subnet">サブネットマスク</b>は「どこまでが同じ町内か」を決める線引き。<b class="g" data-g="dgw">デフォルトゲートウェイ</b>は「町の外へ出るときの出口」です。</div>
+  <div class="fig" data-w="ip"></div>
+  <div class="k k2">「大阪府大阪市○○町 1番地」で、町名までが同じなら直接歩いて行けます（同じネットワーク）。違う町へは、まず町の出口（ルーター＝デフォルトゲートウェイ）へ向かいます。</div>
+  <div class="k k3">
+    <p>IPv4アドレスは0〜255の数字4つ（例：192.168.1.100）。サブネットマスク255.255.255.0（「/24」と書く）なら、<b>前の3つ（192.168.1）がネットワーク部</b>、最後の1つが機器ごとの番号です。</p>
+    <p>同じネットワーク部の機器同士は直接通信できます。異なるネットワークへ行くときだけ、デフォルトゲートウェイ（ルーター）に送ります。<b>同じIPアドレスを2台に付けると通信が不安定になる</b>（IP重複）ので、管理台帳で割り当てます。</p>
+  </div>
+  <div class="k k4">親機（ゲートウェイ）を工場LANにつなぐときは、<b>情報システム担当者から空いているIPアドレスをもらう</b>のが基本です。出荷時のIP（例：192.168.0.1など）のまま接続すると、既存機器と重複する恐れがあります。
+    <div class="maker"><div class="mh">メーカー資料：エム・システム技研</div>
+      くにまるワイヤレスゲートウェイWL40EW2THの仕様書には、IPアドレスの出荷時設定として192.168.0.1が記載されています（Webブラウザから変更可）。他の機種・最新版の出荷時設定は <span class="tbc">要確認</span>
+    </div>
+  </div>
+  <div class="k k5">「PCと親機のネットワーク部がそろっているか」を自分で確認し、設定変更・情報システム担当への依頼内容を具体的に書けるようになります。</div>
+</section>
+
+<section class="ls" data-ch="3" data-t="TCP/IP・HTTP・FTP">
+  <h2 class="lh">TCP/IP・HTTP/HTTPS・FTP</h2>
+  <div class="k k1">LANの通信は<b>階層（レイヤー）</b>で役割分担しています。ケーブル（物理）→ IP（宛先）→ TCP（確実に届ける）→ HTTPやFTP（何をやりとりするか）の順に積み重なっています。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 230" role="img" aria-label="TCP/IPの階層">
+      <g font-size="11.5">
+        <rect x="14" y="10" width="200" height="40" rx="8" fill="#efeafb" stroke="#6a46c2"/>
+        <text x="114" y="27" text-anchor="middle" fill="#6a46c2" font-weight="800">アプリケーション層</text>
+        <text x="114" y="42" text-anchor="middle" fill="#1b2533" font-size="10">HTTP/HTTPS・FTP・Modbus/TCP</text>
+        <rect x="14" y="56" width="200" height="40" rx="8" fill="#e7edf6" stroke="#21467f"/>
+        <text x="114" y="73" text-anchor="middle" fill="#21467f" font-weight="800">トランスポート層</text>
+        <text x="114" y="88" text-anchor="middle" fill="#1b2533" font-size="10">TCP（確実に届ける）／UDP</text>
+        <rect x="14" y="102" width="200" height="40" rx="8" fill="#fff4dc" stroke="#c27c00"/>
+        <text x="114" y="119" text-anchor="middle" fill="#c27c00" font-weight="800">インターネット層</text>
+        <text x="114" y="134" text-anchor="middle" fill="#1b2533" font-size="10">IP（IPアドレスで宛先へ）</text>
+        <rect x="14" y="148" width="200" height="40" rx="8" fill="#e6f3e8" stroke="#2d8640"/>
+        <text x="114" y="165" text-anchor="middle" fill="#2d8640" font-weight="800">ネットワーク接続層</text>
+        <text x="114" y="180" text-anchor="middle" fill="#1b2533" font-size="10">Ethernet（LANケーブル）・Wi‑Fi</text>
+      </g>
+      <g font-size="10.5" fill="#1b2533">
+        <text x="224" y="27">＝手紙の中身</text>
+        <text x="224" y="42" fill="#5d6a7a">（何を伝えるか）</text>
+        <text x="224" y="73">＝書留にする</text>
+        <text x="224" y="88" fill="#5d6a7a">（届いたか確認）</text>
+        <text x="224" y="119">＝宛先の住所</text>
+        <text x="224" y="134" fill="#5d6a7a">（どこへ）</text>
+        <text x="224" y="165">＝道路・トラック</text>
+        <text x="224" y="180" fill="#5d6a7a">（どうやって運ぶ）</text>
+      </g>
+      <text x="170" y="214" font-size="10.5" text-anchor="middle" fill="#5d6a7a">920MHzの無線区間は、この積み重ねとは別系統</text>
+    </svg>
+  </figure>
+  <div class="tw"><table>
+    <thead><tr><th>用語</th><th>役割</th><th>冷却塔監視での使われ方</th></tr></thead>
+    <tbody>
+      <tr><th><b class="g" data-g="tcpip">TCP/IP</b></th><td>LAN・インターネットの基本ルール一式</td><td>親機・ロガー・PCの通信の土台</td></tr>
+      <tr><th><b class="g" data-g="http">HTTP</b></th><td>Webページのやりとり（標準ポート80）</td><td>ブラウザで親機・ロガーの画面を見る</td></tr>
+      <tr><th><b class="g" data-g="https">HTTPS</b></th><td>HTTPを暗号化（標準ポート443）</td><td>インターネット経由・クラウドの閲覧</td></tr>
+      <tr><th><b class="g" data-g="ftp">FTP</b></th><td>ファイル転送（標準ポート21）。通信は暗号化されない</td><td>CSVの記録ファイルを取り出す</td></tr>
+      <tr><th><b class="g" data-g="mtcp">Modbus/TCP</b></th><td>計装・PLC用のデータ読み書き（標準ポート502）</td><td>上位システム・ロガーが値を収集</td></tr>
+    </tbody>
+  </table></div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：ハカルプラス HLR‑GW</div>
+      データ転送方法として<b>HTTP・FTP・Modbus/TCP</b>が挙げられています。CSV形式で本体内に保存し、FTPで取り出したり、USBメモリに記録したりできると案内されています。メール通知機能もあり。
+      <div class="src">出典：ハカルプラス IoTゲートウェイ HLR‑GW 製品情報（メーカー掲載情報）</div>
+    </div>
+  </div>
+  <div class="k k5">「ブラウザで見たい（HTTP）」「ファイルを自動で取りたい（FTP）」「PLC・SCADAに値を渡したい（Modbus/TCP）」と、目的から必要な通信機能を選べるようになります。</div>
+</section>
+
+<section class="ls" data-ch="3" data-t="Modbus">
+  <h2 class="lh">Modbus‑RTUとModbus‑TCP</h2>
+  <div class="k k1"><b class="g" data-g="modbus">Modbus</b>は計装機器の数値をやりとりする定番の通信規約。<b>RTUはRS‑485（2本線のシリアル）</b>、<b>TCPはLAN（Ethernet）</b>の上で動きます。中身の考え方（レジスタ番号で値を読む）は同じです。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 250" role="img" aria-label="ModbusのRTUとTCP">
+      <text x="10" y="18" font-size="12" font-weight="800" fill="#2d8640">Modbus‑RTU（RS‑485）</text>
+      <rect x="10" y="30" width="62" height="34" rx="6" fill="#14305c"/><text x="41" y="45" font-size="10" text-anchor="middle" fill="#fff">マスター</text><text x="41" y="58" font-size="9" text-anchor="middle" fill="#c9d7ea">（PLC等）</text>
+      <line x1="72" y1="47" x2="330" y2="47" stroke="#2d8640" stroke-width="3"/>
+      <line x1="72" y1="53" x2="330" y2="53" stroke="#2d8640" stroke-width="3"/>
+      <g fill="#fff" stroke="#2d8640" stroke-width="1.5"><rect x="110" y="70" width="56" height="30" rx="5"/><rect x="190" y="70" width="56" height="30" rx="5"/><rect x="270" y="70" width="56" height="30" rx="5"/></g>
+      <g stroke="#2d8640" stroke-width="2"><line x1="138" y1="53" x2="138" y2="70"/><line x1="218" y1="53" x2="218" y2="70"/><line x1="298" y1="53" x2="298" y2="70"/></g>
+      <g font-size="9.5" text-anchor="middle" fill="#1b2533"><text x="138" y="89">局番1</text><text x="218" y="89">局番2</text><text x="298" y="89">局番3</text></g>
+      <text x="10" y="120" font-size="10" fill="#5d6a7a">マスターが順番に「局番2さん、レジスタ0番の値は？」と聞く（ポーリング）</text>
+      <text x="10" y="160" font-size="12" font-weight="800" fill="#6a46c2">Modbus/TCP（Ethernet）</text>
+      <rect x="10" y="172" width="62" height="34" rx="6" fill="#14305c"/><text x="41" y="187" font-size="10" text-anchor="middle" fill="#fff">クライアント</text><text x="41" y="200" font-size="9" text-anchor="middle" fill="#c9d7ea">（ロガー等）</text>
+      <line x1="72" y1="189" x2="140" y2="189" stroke="#6a46c2" stroke-width="3"/>
+      <rect x="140" y="176" width="40" height="26" rx="4" fill="#6a46c2"/><text x="160" y="193" font-size="9" text-anchor="middle" fill="#fff">HUB</text>
+      <g stroke="#6a46c2" stroke-width="2.5"><line x1="180" y1="189" x2="230" y2="174"/><line x1="180" y1="189" x2="230" y2="210"/></g>
+      <rect x="230" y="160" width="100" height="28" rx="5" fill="#fff" stroke="#6a46c2"/><text x="280" y="178" font-size="9.5" text-anchor="middle">親機 192.168.1.100</text>
+      <rect x="230" y="198" width="100" height="28" rx="5" fill="#fff" stroke="#6a46c2"/><text x="280" y="216" font-size="9.5" text-anchor="middle">PLC 192.168.1.30</text>
+      <text x="10" y="244" font-size="10" fill="#5d6a7a">IPアドレス＋ポート502で相手を指定して値を読む</text>
+    </svg>
+  </figure>
+  <div class="k k2">Modbusは「棚番号（レジスタ）付きの倉庫」。「3号倉庫（局番3）の棚40001番の荷物（値）をください」と頼むと、相手が返してくれます。RTUは<b>1本の廊下</b>に倉庫が並ぶ、TCPは<b>住所（IP）で各倉庫へ直接</b>行くイメージです。</div>
+  <div class="k k3">
+    <ul>
+      <li><b class="g" data-g="rtu">Modbus‑RTU</b>：<b class="g" data-g="rs485">RS‑485</b>で複数台を数珠つなぎ（マルチドロップ）。局番・通信速度（ボーレート）・パリティを全台そろえる。両端に終端抵抗。</li>
+      <li><b class="g" data-g="mtcp">Modbus/TCP</b>：LAN上で動き、相手はIPアドレスで指定。既存LANに乗せやすい。</li>
+      <li>どちらも「マスター（クライアント）が聞き、スレーブ（サーバー）が答える」。<b>どのレジスタに何の値が入っているか（レジスタマップ）</b>は機器ごとに取扱説明書で確認。</li>
+    </ul>
+  </div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料</div>
+      <ul>
+        <li>ハカルプラス <b>HLR‑RS485</b>：RS‑485（Modbus準拠）をLoRa無線に変換。ペアで使うと、RS‑485の信号を無線で延長できる。<b>HLR‑GW</b>はModbus/TCPで外部システムへデータ提供が可能。</li>
+        <li>エム・システム技研 くにまる <b>WL40</b>系：Modbus‑RTUのトランスペアレント（透過）型ワイヤレスゲートウェイがあり、無線とRS‑485の間をつなぐ。<b>WL40EW3</b>はModbusマスタ機能・Modbus/TCP通信付き。</li>
+        <li>エム・システム技研 <b>DL30</b>：Modbus/TCPマスタ・スレーブ、SLMPクライアント機能。</li>
+      </ul>
+      <div class="src">出典：ハカルプラス製品情報／エム・システム技研 WL40シリーズ仕様書・くにまる製品案内／DL30仕様書（ES‑8571）。レジスタマップは各取扱説明書で <span class="tbc">要確認</span></div>
+    </div>
+  </div>
+  <div class="k k5">「既設PLCにRS‑485で冷却塔のデータを渡したい」「SCADAからModbus/TCPで読みたい」という要求に対し、必要な機能（マスタ/スレーブ、RTU/TCP、レジスタマップ）を整理できます。</div>
+</section>
+
+<section class="ls" data-ch="3" data-t="Wi-Fi・LTE・VPN">
+  <h2 class="lh">Wi‑Fi・LTE・VPN・サーバー</h2>
+  <div class="k k1">工場LANの外（事務所・本社・スマホ）から見るには、<b class="g" data-g="lte">LTE</b>回線やインターネットを使い、<b class="g" data-g="vpn">VPN</b>で暗号化した「専用トンネル」を通すのが基本です。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 200" role="img" aria-label="LTEとVPNによる遠隔監視">
+      <rect x="6" y="30" width="118" height="140" rx="12" fill="#f2f4f7" stroke="#9fb3cf"/>
+      <text x="65" y="22" font-size="11.5" text-anchor="middle" fill="#14305c" font-weight="700">現場（冷却塔）</text>
+      <rect x="18" y="48" width="44" height="26" rx="4" fill="#14305c"/><text x="40" y="65" font-size="9" text-anchor="middle" fill="#fff">親機</text>
+      <line x1="62" y1="61" x2="76" y2="61" stroke="#6a46c2" stroke-width="3"/>
+      <rect x="76" y="46" width="40" height="30" rx="4" fill="#c27c00"/><text x="96" y="60" font-size="8.5" text-anchor="middle" fill="#fff">LTE</text><text x="96" y="71" font-size="8.5" text-anchor="middle" fill="#fff">ルーター</text>
+      <line x1="96" y1="46" x2="96" y2="34" stroke="#c27c00" stroke-width="2.5"/>
+      <text x="65" y="104" font-size="9.5" text-anchor="middle" fill="#5d6a7a">LAN工事がない場所でも</text>
+      <text x="65" y="118" font-size="9.5" text-anchor="middle" fill="#5d6a7a">携帯回線で外へ出せる</text>
+      <!-- cloud -->
+      <path d="M150 90 q -6 -22 18 -24 q 8 -18 30 -8 q 20 -10 30 8 q 22 2 14 24 z" fill="#e7edf6" stroke="#21467f"/>
+      <text x="196" y="84" font-size="10" text-anchor="middle" fill="#21467f" font-weight="700">インターネット</text>
+      <!-- tunnel -->
+      <path d="M116 62 C 160 130, 240 130, 290 70" fill="none" stroke="#2d8640" stroke-width="10" stroke-opacity=".25"/>
+      <path d="M116 62 C 160 130, 240 130, 290 70" fill="none" stroke="#2d8640" stroke-width="2" class="flow"/>
+      <text x="200" y="140" font-size="10.5" text-anchor="middle" fill="#2d8640" font-weight="700">VPN＝暗号化トンネル</text>
+      <rect x="262" y="40" width="70" height="44" rx="8" fill="#efeafb" stroke="#6a46c2"/>
+      <text x="297" y="58" font-size="10" text-anchor="middle" fill="#6a46c2" font-weight="700">事務所PC</text>
+      <text x="297" y="72" font-size="9" text-anchor="middle" fill="#5d6a7a">スマホ</text>
+      <rect x="236" y="150" width="96" height="30" rx="6" fill="#fff" stroke="#21467f"/>
+      <text x="284" y="169" font-size="9.5" text-anchor="middle" fill="#21467f">サーバー／クラウド</text>
+      <line x1="230" y1="96" x2="270" y2="150" stroke="#21467f" stroke-dasharray="3 3"/>
+    </svg>
+  </figure>
+  <div class="tw"><table>
+    <thead><tr><th>用語</th><th>ひとことで</th><th>注意点</th></tr></thead>
+    <tbody>
+      <tr><th><b class="g" data-g="wifi">Wi‑Fi</b></th><td>LANを無線にしたもの（2.4/5GHz帯等）</td><td>920MHzの子機無線とは別物。工場ではつながる範囲が狭め</td></tr>
+      <tr><th><b class="g" data-g="lte">LTE</b></th><td>携帯電話回線（4G）でデータ通信</td><td>月額通信費・電波状況・SIM管理が必要</td></tr>
+      <tr><th><b class="g" data-g="vpn">VPN</b></th><td>インターネット上に作る暗号化の専用トンネル</td><td>機器を直接インターネットに公開しない</td></tr>
+      <tr><th><b class="g" data-g="server">サーバー</b></th><td>データを保存・配信するコンピューター</td><td>社内設置かクラウドかで管理責任が変わる</td></tr>
+    </tbody>
+  </table></div>
+  <div class="k k3">親機・ロガーのWeb画面（HTTP）をそのままインターネットに公開するのは<b>危険</b>です。外から見るなら、VPN経由にするか、メーカーのクラウドサービス（HTTPS）を使うのが一般的です。</div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：ハカルプラス</div>
+      LoRa無線機システムは「クラウドは使用しません」「月額利用料0円」のローカル完結型と案内されています。遠隔地から見る場合は、別途LTEルーター・VPN等の構成が必要になる <span class="tbc">構成・対応可否は要確認</span>
+    </div>
+  </div>
+  <div class="k k5">「社内LANだけで見る」「事務所から見る」「外出先のスマホで見る」の要件ごとに、必要な機器（LTEルーター・VPN・クラウド）とセキュリティ上の注意を説明できます。</div>
+  <div class="quiz" data-quiz="c3"></div>
+</section>
+
+<!-- ===================== 第4章 ===================== -->
+<section class="ls" data-ch="4" data-t="4〜20mA">
+  <h2 class="lh">アナログ信号：4〜20mA</h2>
+  <div class="k k1"><b class="g" data-g="ma420">4〜20mA</b>は、測定値を<b>電流の大きさ</b>で伝える計装の標準信号。0%＝4mA、100%＝20mA。<b>0mAにならない</b>ので、断線をすぐ見分けられます。</div>
+  <div class="fig" data-w="loop"></div>
+  <div class="k k2">水道管の水量で値を伝えるイメージ。電流（水量）は一本の輪（ループ）のどこで測っても同じなので、配線が長くても値が変わりにくいのです。</div>
+  <div class="k k3">
+    <div class="formula">I = 4 + 16 × (PV − 下限) ÷ (上限 − 下限)</div>
+    <div class="sym">I：出力電流［mA］／ PV：測定値（例：温度［℃］）／ 下限・上限：変換器のレンジ（例：0〜100℃）</div>
+    <ul>
+      <li><b>電流なので配線抵抗の影響を受けにくい</b>：長距離配線・ノイズの多い工場で有利。</li>
+      <li><b class="g" data-g="livezero">ライブゼロ</b>：0%でも4mA流れる。4mAを大きく下回ったら断線・電源断と判断できる。</li>
+      <li><b class="g" data-g="wire2">2線式</b>：電源と信号を同じ2本で兼ねる（受信側または別電源からDC24V等を供給）。</li>
+      <li>受信側で250Ωの抵抗に流すと1〜5Vの電圧になる（オームの法則：V＝I×R）。</li>
+    </ul>
+  </div>
+  <div class="k k4">
+    <div class="maker"><div class="mh">メーカー資料：ハカルプラス 子機の入力仕様</div>
+      <ul>
+        <li><b>HLR‑A1</b>（アナログ1点）：DC0〜20mA、DC0〜10Vを設定で選択。電源AC85〜264V。</li>
+        <li><b>HLR‑A8</b>（アナログ8点）：DC4〜20mA、DC1〜5Vを発注時指定。</li>
+        <li><b>HLR‑A4C4</b>（多機能）：アナログ4点（DC0〜20mA、DC0〜10V設定選択、チャンネル間絶縁）＋接点4点＋RS‑485（Modbus準拠）。電源AC85〜264VまたはDC24V（発注時指定）。</li>
+      </ul>
+      2線式センサーへのループ電源供給の有無・容量はモデルにより異なる <span class="tbc">要確認</span>
+      <div class="src">出典：ハカルプラス LoRa無線機 ラインアップ（メーカー掲載情報）</div>
+    </div>
+  </div>
+  <div class="k k5">センサーの出力仕様と子機の入力仕様を見比べ、「そのままつなげるか」「変換器・電源が要るか」を判断できます。</div>
+</section>
+
+<section class="ls" data-ch="4" data-t="0〜5V・0〜10V">
+  <h2 class="lh">アナログ信号：0〜5V・0〜10V</h2>
+  <div class="k k1">電圧信号は<b>配線が短い・ノイズが少ない場所向き</b>。手軽ですが、配線が長いと電圧降下やノイズで値がずれやすく、<b>0Vが「測定値ゼロ」か「断線」か区別できません</b>。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 170" role="img" aria-label="電流信号と電圧信号の比較">
+      <text x="85" y="16" font-size="12" text-anchor="middle" font-weight="800" fill="#2d8640">電流信号 4〜20mA</text>
+      <text x="255" y="16" font-size="12" text-anchor="middle" font-weight="800" fill="#c27c00">電圧信号 0〜10V</text>
+      <rect x="10" y="30" width="40" height="30" rx="4" fill="#2d8640"/><text x="30" y="49" font-size="9" text-anchor="middle" fill="#fff">変換器</text>
+      <path d="M50 40 H140 M50 52 H140" stroke="#2d8640" stroke-width="2"/>
+      <rect x="140" y="30" width="26" height="30" rx="4" fill="#14305c"/><text x="153" y="49" font-size="8" text-anchor="middle" fill="#fff">子機</text>
+      <text x="95" y="76" font-size="10" text-anchor="middle" fill="#1b2533">12mA → 12mA（変わらない）</text>
+      <rect x="178" y="30" width="40" height="30" rx="4" fill="#c27c00"/><text x="198" y="49" font-size="9" text-anchor="middle" fill="#fff">センサー</text>
+      <path d="M218 40 H308 M218 52 H308" stroke="#c27c00" stroke-width="2"/>
+      <path d="M240 34 l6 12 l6 -12 l6 12 l6 -12 l6 12" stroke="#c4372f" fill="none" stroke-width="1.5"/>
+      <rect x="308" y="30" width="26" height="30" rx="4" fill="#14305c"/><text x="321" y="49" font-size="8" text-anchor="middle" fill="#fff">子機</text>
+      <text x="262" y="76" font-size="10" text-anchor="middle" fill="#1b2533">5.00V → 4.9xV（降下・ノイズ）</text>
+      <line x1="170" y1="24" x2="170" y2="160" stroke="#dbe1e8"/>
+      <g font-size="10.5" fill="#1b2533">
+        <text x="10" y="102">✓ 長距離に強い</text><text x="10" y="120">✓ 断線検知（0mA）</text><text x="10" y="138">✓ 2線式で電源と兼用</text><text x="10" y="156" fill="#5d6a7a">△ 受信側に抵抗・電源が必要</text>
+        <text x="180" y="102">✓ 配線・測定が簡単</text><text x="180" y="120" fill="#c4372f">✗ 長距離・ノイズに弱い</text><text x="180" y="138" fill="#c4372f">✗ 0Vと断線を区別不可</text><text x="180" y="156" fill="#5d6a7a">△ 通常は3〜4線</text>
+      </g>
+    </svg>
+  </figure>
+  <div class="k k2">電圧信号は「声の大きさ」で伝える方法。距離が長いと声が小さくなり、周りの雑音にも負けやすい。電流信号は「ホースで水を送る」方法で、長いホースでも流れる量は同じです。</div>
+  <div class="k k3">電圧は配線抵抗×電流の分だけ下がり（電圧降下）、誘導ノイズもそのまま値の誤差になります。受信側の<b>入力インピーダンス</b>が高ければ降下は小さくなりますが、ノイズには依然弱い。そのため屋外の冷却塔から盤までの配線には、<b>4〜20mAが選ばれることが多い</b>です。1〜5V（ライブゼロ付き電圧）という信号もあり、盤内の短い配線でよく使われます。</div>
+  <div class="k k4">子機を冷却塔の近くに置けば、センサー〜子機間の配線を短くできるので電圧信号でも使いやすくなります。逆に子機を盤内に置き、塔まで数十m引くなら4〜20mAが安心です。<br>（参考：HLR‑A1はDC0〜10V入力も選択可能、とメーカー掲載情報にあり）</div>
+  <div class="k k5">センサーの出力方式を見て、「配線長」「ノイズ源（インバーター・モーター動力線）」との関係から適否を判断し、必要なら電流出力品や変換器を選べます。</div>
+</section>
+
+<section class="ls" data-ch="4" data-t="デジタル信号">
+  <h2 class="lh">デジタル信号（接点・パルス・通信）</h2>
+  <div class="k k1">計装のデジタル信号は主に3種類。<b>接点</b>（ON/OFF）、<b>パルス</b>（数を数える）、<b>シリアル通信</b>（RS‑485 Modbusなど、数値そのもの）です。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 190" role="img" aria-label="デジタル信号の種類">
+      <g font-size="11.5" font-weight="700">
+        <text x="10" y="20" fill="#14305c">① 接点（ON/OFF）</text>
+        <text x="10" y="82" fill="#14305c">② パルス（回数・積算量）</text>
+        <text x="10" y="144" fill="#14305c">③ シリアル通信（RS‑485）</text>
+      </g>
+      <path d="M14 56 H70 V32 H170 V56 H230 V32 H326" fill="none" stroke="#0b8585" stroke-width="2.5"/>
+      <text x="120" y="48" font-size="10" text-anchor="middle" fill="#0b8585">運転</text><text x="200" y="68" font-size="10" text-anchor="middle" fill="#5d6a7a">停止</text>
+      <path d="M14 118 H40 V96 H52 V118 H90 V96 H102 V118 H130 V96 H142 V118 H200 V96 H212 V118 H240 V96 H252 V118 H326" fill="none" stroke="#c27c00" stroke-width="2.5"/>
+      <text x="290" y="110" font-size="10" fill="#c27c00">1パルス＝○L</text>
+      <g fill="#6a46c2"><rect x="14" y="156" width="60" height="22" rx="4"/><rect x="80" y="156" width="70" height="22" rx="4"/><rect x="156" y="156" width="80" height="22" rx="4"/><rect x="242" y="156" width="40" height="22" rx="4"/></g>
+      <g font-size="9.5" fill="#fff" text-anchor="middle"><text x="44" y="171">局番</text><text x="115" y="171">機能コード</text><text x="196" y="171">データ（値）</text><text x="262" y="171">CRC</text></g>
+    </svg>
+  </figure>
+  <div class="k k2">接点は「電気のスイッチの入/切」、パルスは「改札を通った人数のカウンター」、シリアル通信は「数字を書いた伝票の受け渡し」。</div>
+  <div class="k k3">
+    <ul>
+      <li><b class="g" data-g="contact">無電圧接点</b>：リレー接点の開閉。ファン運転/停止、異常信号、水位スイッチなど。</li>
+      <li><b>パルス</b>：流量計・電力量計の積算出力。1パルスあたりの量（パルスレート）を設定して積算。</li>
+      <li><b class="g" data-g="rs485">RS‑485</b>：差動2線の通信。<b class="g" data-g="modbus">Modbus‑RTU</b>で多数の値を1本の線でやりとりできる。</li>
+    </ul>
+  </div>
+  <div class="k k4">冷却塔では、ファンの運転/故障（接点）、補給水量（パルス）、インバーターの周波数・電流（RS‑485 Modbus）などが代表例です。ハカルプラスのHLR‑C1/C2（接点入力）、HLR‑RS485（RS‑485）、HLR‑A4C4（アナログ＋接点＋RS‑485）のように、<b>入力の種類ごとに子機を選ぶ</b>必要があります（メーカー掲載情報）。パルスのカウント対応は <span class="tbc">要確認</span></div>
+  <div class="k k5">「この信号は接点か、パルスか、通信か」を見分け、対応する入力を持つ子機を選定できます。</div>
+</section>
+
+<section class="ls" data-ch="4" data-t="A/D変換">
+  <h2 class="lh">A/D変換と分解能</h2>
+  <div class="k k1"><b class="g" data-g="adc">A/D変換</b>は、なめらかなアナログ値を<b>一定間隔の「階段状の数値」</b>に置き換えること。階段の段数（ビット数）が多いほど細かく表せます。</div>
+  <div class="fig" data-w="adc"></div>
+  <div class="k k2">定規の目盛りと同じ。1cm刻みの定規（低いビット数）では3.4cmは「3cm」としか読めませんが、1mm刻み（高いビット数）なら「3.4cm」と読めます。</div>
+  <div class="k k3">
+    <div class="formula">段数 = 2<sup>n</sup>　　分解能 = 測定範囲 ÷ 2<sup>n</sup></div>
+    <div class="sym">n：ビット数。12bit＝4,096段、16bit＝65,536段。</div>
+    <p>計算例：0〜100℃を4〜20mAで受け、子機が16mAの範囲を12bitで変換すると仮定すると、<br>100℃ ÷ 4,096 ≒ <b>0.024℃/段</b>。16bitなら ≒ <b>0.0015℃/段</b>。</p>
+    <p>実際は、A/D変換器の入力範囲が0〜20mAなど信号の範囲より広いと、使える段数が減ります。また<b>分解能（細かさ）と精度（正しさ）は別物</b>。センサー自体の精度（例：±0.数℃）より細かい分解能があっても、正確さは上がりません。</p>
+  </div>
+  <div class="k k4">冷却塔の温水・冷水温度の差（レンジ）は数℃〜十数℃程度になることが多く、0.1℃単位で見られれば十分な場合がほとんどです。子機の分解能・精度は製品仕様の「精度」「分解能」欄で確認します <span class="tbc">HLRシリーズの分解能は今回の資料では未確認</span></div>
+  <div class="k k5">「子機の分解能で、必要な細かさの値が取れるか」「センサー精度とのバランスはどうか」を数値で判断できます。</div>
+</section>
+
+<section class="ls" data-ch="4" data-t="周期の違い">
+  <h2 class="lh">測定周期・送信周期・受信・表示更新</h2>
+  <div class="k k1">「センサーが測る」「子機が送る」「親機が受ける」「PCの画面が変わる」は<b>それぞれ別のタイミング</b>。PCに見えるのは<b>送信されたときの値だけ</b>です。</div>
+  <div class="fig" data-w="timeline"></div>
+  <div class="k k2">1秒ごとに体温を測っている（測定周期）けれど、看護師に報告するのは1分に1回（送信周期）。看護記録を医師が見るのは5分に1回（表示更新）。報告の合間の一瞬の発熱は、記録に残らないことがあります。</div>
+  <div class="k k3">
+    <ul>
+      <li><b class="g" data-g="mperiod">測定周期</b>：センサー・子機が値を取り込む間隔。</li>
+      <li><b class="g" data-g="tperiod">送信周期</b>：子機が無線でデータを送る間隔。電池寿命・送信時間制限・チャネルの混雑に直結。</li>
+      <li><b>受信タイミング</b>：送信＋無線の遅れ。電波が悪いと受信できない回がある（欠測）。</li>
+      <li><b>表示更新周期</b>：PC画面・ロガーが親機からデータを取り込む（ポーリングする）間隔やブラウザの再読み込み間隔。</li>
+    </ul>
+    送信する値が「送信時点の瞬時値」か「平均値・最大値」かは<b>機器の仕様次第</b> <span class="tbc">機種ごとに要確認</span>
+  </div>
+  <div class="k k4">冷却塔の水温はゆっくり変化するため、数十秒〜数分の送信周期でも傾向管理には十分なことが多いです。一方、ファン起動時の振動や水位の急変など<b>短時間の現象</b>は、送信周期が長いと見逃します。その場合は「子機側で最大値を保持して送る」「しきい値超過時だけ即時送信」などの機能があるか確認します。</div>
+  <div class="k k5">「PCの値が遅れて変わる」「瞬間的な異常がグラフに出ない」という問い合わせに、周期の違いで説明し、適切な設定を提案できます。</div>
+</section>
+
+<section class="ls" data-ch="4" data-t="センサーの種類">
+  <h2 class="lh">センサーの種類</h2>
+  <div class="k k1">センサーは「何を、どんな原理で、何の信号にして出すか」で選びます。無線子機につなぐ前に、<b>出力信号と電源</b>を必ず確認します。</div>
+  <div data-w="sensors"></div>
+  <div class="k k5">冷却塔の各測定項目に対して、センサーの方式・出力信号・必要な変換器・子機への接続方法を一式で選べるようになります。</div>
+  <div class="quiz" data-quiz="c4"></div>
+</section>
+
+<!-- ===================== 第5章 ===================== -->
+<section class="ls" data-ch="5" data-t="測定ポイント">
+  <h2 class="lh">冷却塔のどこを測るか</h2>
+  <div class="k k1">冷却塔の「性能」「設備の健康状態」「水の管理」を見るために、温度・流量・水位・振動・電流を測ります。<b>図の番号をタップ</b>すると、7つの観点で詳しく見られます。</div>
+  <div class="fig" data-w="tower"></div>
+  <p class="note">※向流形・強制通風（吸込み）タイプをモデルにした概念図です。機種により構造・設置位置は異なります。</p>
+  <div class="k k5">各測定項目について「何を・なぜ・どこで・どのセンサーで・何の信号で・無線化の注意・データ活用」を一続きで説明できるようになります。</div>
+</section>
+
+<section class="ls" data-ch="5" data-t="データの活用">
+  <h2 class="lh">取得したデータの活用</h2>
+  <div class="k k1">温度・流量がそろうと、冷却塔の<b>能力（どれだけ熱を捨てたか）</b>と<b>性能の劣化</b>を数値で追えます。振動・電流は<b>故障の予兆</b>をつかむ手がかりです。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 200" role="img" aria-label="レンジとアプローチ">
+      <line x1="40" y1="20" x2="40" y2="180" stroke="#5d6a7a"/>
+      <text x="34" y="16" font-size="10" fill="#5d6a7a" text-anchor="end">温度</text>
+      <g stroke-width="3">
+        <line x1="40" y1="40" x2="300" y2="40" stroke="#c4372f"/>
+        <line x1="40" y1="110" x2="300" y2="110" stroke="#21467f"/>
+        <line x1="40" y1="150" x2="300" y2="150" stroke="#0b8585" stroke-dasharray="6 4"/>
+      </g>
+      <g font-size="11" font-weight="700">
+        <text x="46" y="34" fill="#c4372f">温水温度（入口）</text>
+        <text x="46" y="104" fill="#21467f">冷水温度（出口）</text>
+        <text x="46" y="166" fill="#0b8585">外気の湿球温度</text>
+      </g>
+      <g stroke="#14305c" stroke-width="1.5" fill="#14305c">
+        <line x1="250" y1="44" x2="250" y2="106"/><path d="M246 50 L250 42 L254 50Z"/><path d="M246 100 L250 108 L254 100Z"/>
+        <line x1="290" y1="114" x2="290" y2="146"/><path d="M286 120 L290 112 L294 120Z"/><path d="M286 140 L290 148 L294 140Z"/>
+      </g>
+      <text x="244" y="80" font-size="12" text-anchor="end" fill="#14305c" font-weight="800">レンジ</text>
+      <text x="284" y="134" font-size="12" text-anchor="end" fill="#14305c" font-weight="800">アプローチ</text>
+      <text x="170" y="196" font-size="10" text-anchor="middle" fill="#5d6a7a">冷水温度は湿球温度より下がらない（理論上の限界）</text>
+    </svg>
+  </figure>
+  <div class="k k3">
+    <div class="formula">レンジ = 温水温度 − 冷水温度</div>
+    <div class="formula">アプローチ = 冷水温度 − 湿球温度</div>
+    <div class="formula">Q[kW] ≒ 流量[m³/h] ÷ 3.6 × 4.19 × レンジ[℃]</div>
+    <div class="sym">Q：冷却熱量［kW］／ 流量［m³/h］（÷3.6で水1kg≒1Lとして［kg/s］に換算）／ 4.19：水の比熱［kJ/(kg·℃)］の概算値<br>例：100m³/h、レンジ5℃ → 100÷3.6×4.19×5 ≒ 582kW</div>
+  </div>
+  <div class="tw"><table>
+    <thead><tr><th>データ</th><th>分かること</th><th>活用例</th></tr></thead>
+    <tbody>
+      <tr><th>アプローチの推移</th><td>充填材の汚れ・目詰まり、散水不良、風量低下</td><td>清掃・点検時期の判断</td></tr>
+      <tr><th>冷却熱量Q</th><td>負荷の変化、設計能力との比較</td><td>増設・更新提案の根拠</td></tr>
+      <tr><th>振動の傾向</th><td>アンバランス、軸受・減速機の劣化</td><td>予知保全（壊れる前の部品交換）</td></tr>
+      <tr><th>モーター電流</th><td>過負荷、ベルトの滑り、羽根角度の変化</td><td>異常検知・省エネ評価</td></tr>
+      <tr><th>水槽水位</th><td>補給水不足、ボールタップ故障、オーバーフロー</td><td>ポンプ空運転の防止</td></tr>
+    </tbody>
+  </table></div>
+  <div class="k k4">比較・評価は<b>同じ条件（外気湿球温度・流量・負荷）</b>でそろえて行う必要があります。だからこそ湿球温度と流量をあわせて測る意味があります。正式な性能評価の方法は、規格（例：JIS B 8609 等）や社内基準に従います <span class="tbc">適用規格は要確認</span></div>
+  <div class="k k5">「センサーを付けた結果、お客様にどんな価値（保全計画・省エネ・異常早期発見）を提供できるか」を説明できるようになります。</div>
+</section>
+
+<section class="ls" data-ch="5" data-t="実務上の課題">
+  <h2 class="lh">冷却塔に無線を実装するときの課題</h2>
+  <div class="k k1">冷却塔は「<b>金属・水・振動・高温多湿・屋外</b>」がそろった、電子機器にも電波にも厳しい場所。9つの課題を1つずつ押さえましょう。</div>
+  <details class="acc"><summary><span class="ic">🧲</span>金属製の架台による電波への影響</summary><div class="ab">
+    <b>結論：</b>アンテナを金属の陰・金属箱の中に置かない。<br>
+    鋼製架台・ケーシングは電波を遮断・反射します。子機は塔の親機側の面に付け、アンテナは塔の上端付近か、架台の鋼材から離した位置へ。金属製の盤に入れる場合は、盤外アンテナ（延長ケーブルは指定品）を使います。現地で<b>RSSIを測りながら位置を決める</b>のが確実です。
+  </div></details>
+  <details class="acc"><summary><span class="ic">🔌</span>センサーと無線子機間の配線</summary><div class="ab">
+    <b>結論：</b>配線は短く、シールド線で、動力線と離す。<br>
+    ファンモーターの動力線やインバーターの近くはノイズ源。信号線はシールド付きツイストペア線を使い、シールドは片端接地（受信側）が一般的。長くなるなら電流信号（4〜20mA）を選びます。屋外の配線は電線管・防水コネクタで保護します。
+  </div></details>
+  <details class="acc"><summary><span class="ic">🔋</span>子機の電源・電池寿命</summary><div class="ab">
+    <b>結論：</b>まず「近くにAC電源・DC24Vが取れるか」を確認。<br>
+    ハカルプラスHLRシリーズはAC85〜264V（一部DC24V）電源とメーカー掲載情報に記載があり、電池駆動ではない前提で計画します（電池駆動モデルの有無は <span class="tbc">要確認</span>）。電池式の子機を使う場合、寿命は<b>送信周期・SF・センサーへの給電・周囲温度</b>で大きく変わります。メーカーの電池寿命計算条件と自分の条件が同じか必ず確認します。
+  </div></details>
+  <details class="acc"><summary><span class="ic">💧</span>防水・防塵</summary><div class="ab">
+    <b>結論：</b>屋外用（IP等級の高い）筐体に入れ、配線の入口も防水する。<br>
+    冷却塔周辺は飛散水・雨・粉じんにさらされます。<b class="g" data-g="ipcode">IP保護等級</b>（例：IP65＝防塵・噴流水に耐える）を確認し、ケーブルグランドで配線口を密閉。筐体内の結露対策（換気栓・吸湿材）も検討します。
+  </div></details>
+  <details class="acc"><summary><span class="ic">🌡️</span>高温・高湿度環境</summary><div class="ab">
+    <b>結論：</b>使用温度・湿度範囲を確認し、直射日光を避ける。<br>
+    屋上の夏場は、日射で筐体内温度が外気よりかなり高くなることがあります。日よけ板の設置や、北側・日陰面への取り付けを検討。電池は高温・低温で性能が落ちます。冷却塔の吹出し空気（高湿度）が直接当たる場所は避けます。
+  </div></details>
+  <details class="acc"><summary><span class="ic">〰️</span>振動による機器への影響</summary><div class="ab">
+    <b>結論：</b>ファンデッキなど振動の大きい場所に子機を直付けしない。<br>
+    振動で端子のゆるみ・アンテナコネクタの接触不良・基板のはんだ割れが起きることがあります。子機は振動の少ない架台・壁・別ポールに取り付け、必要なら防振ゴムを使用。振動センサー本体はモーター・軸受部に付けますが、変換器や子機は離して設置します。
+  </div></details>
+  <details class="acc"><summary><span class="ic">📡</span>無線親機の設置位置</summary><div class="ab">
+    <b>結論：</b>「高く・窓際/屋外・子機から見通せる」位置に。<br>
+    親機は事務所の金属ラックや電気室の奥に置きがちですが、そこは電波的に不利。LAN・電源が取れる範囲で、窓際・屋上・外壁など子機の方向が開けた位置を選びます。親機自体を移せないなら、アンテナだけ屋外へ出す方法もあります（次のページで体験）。
+  </div></details>
+  <details class="acc"><summary><span class="ic">📶</span>通信距離と通信安定性</summary><div class="ab">
+    <b>結論：</b>カタログ距離ではなく、現地試験とマージンで判断する。<br>
+    「見通し○km」は理想条件の値。設置前に通信試験を行い、RSSIと受信成功率を記録します。季節（葉の茂り）・車両や資材の置き場・人の出入りでも変わるため、余裕を持たせます。足りない場合は、アンテナ位置の変更、SF変更（LoRa）、中継器・マルチホップの追加を検討します。
+  </div></details>
+  <details class="acc"><summary><span class="ic">⚠️</span>通信が途切れた場合の対策</summary><div class="ab">
+    <b>結論：</b>「途切れることがある」前提で、気づける・取り戻せる仕組みにする。<br>
+    ①親機・ロガーで<b>最終受信時刻を監視し、一定時間更新がなければ「通信異常」警報</b>、②子機・親機側のデータ保持（バッファ）や再送機能の有無を確認、③重要な警報（停止・満水など）は無線だけに頼らず有線接点も併用、④欠測の扱い（グラフの空白・補間しない）を運用で決める。
+  </div></details>
+  <div class="k k5">現地調査チェックリストを自分で作り、施工・運用上のリスクを事前に顧客へ説明できます。</div>
+</section>
+
+<section class="ls" data-ch="5" data-t="親機の設置位置">
+  <h2 class="lh">親機をどこに置くか（体験）</h2>
+  <div class="k k1">同じ子機でも、<b>親機（またはアンテナ）の置き場所</b>で通信品質は大きく変わります。3つの候補を比べてみましょう。</div>
+  <div class="fig" data-w="gwpos"></div>
+  <div class="k k3">判定は、見通し・金属遮蔽・フレネルゾーンの欠け・アンテナ高さから<b>定性的に</b>示したものです。実際の可否は現地の通信試験（RSSI・受信成功率）で確認します。</div>
+  <div class="k k5">「LANと電源の取りやすさ」と「電波の通りやすさ」のバランスで設置位置を提案でき、アンテナだけを屋外に出すなどの代替案も出せます。</div>
+</section>
+
+<section class="ls" data-ch="5" data-t="設計してみよう">
+  <h2 class="lh">システムを設計してみよう</h2>
+  <div class="k k1">例題：<b>工場敷地の端（建屋屋上）にある冷却塔1基</b>に、温水・冷水温度、外気温湿度、水槽水位、ファン振動を付け、<b>事務所のPCで見たい</b>。</div>
+  <figure class="fig">
+    <svg viewBox="0 0 340 330" role="img" aria-label="設計例の構成図">
+      <!-- sensors -->
+      <g font-size="9.5">
+        <rect x="6" y="10" width="92" height="24" rx="5" fill="#e6f3e8" stroke="#2d8640"/><text x="52" y="26" text-anchor="middle">温水温度 Pt100</text>
+        <rect x="6" y="38" width="92" height="24" rx="5" fill="#e6f3e8" stroke="#2d8640"/><text x="52" y="54" text-anchor="middle">冷水温度 Pt100</text>
+        <rect x="6" y="66" width="92" height="24" rx="5" fill="#e6f3e8" stroke="#2d8640"/><text x="52" y="82" text-anchor="middle">外気温湿度計</text>
+        <rect x="6" y="94" width="92" height="24" rx="5" fill="#e6f3e8" stroke="#2d8640"/><text x="52" y="110" text-anchor="middle">投込式水位計</text>
+        <rect x="6" y="122" width="92" height="24" rx="5" fill="#e6f3e8" stroke="#2d8640"/><text x="52" y="138" text-anchor="middle">振動変換器</text>
+      </g>
+      <rect x="104" y="10" width="40" height="80" rx="5" fill="#fff4dc" stroke="#c27c00"/>
+      <text x="124" y="46" font-size="9" text-anchor="middle" fill="#c27c00">変換器</text><text x="124" y="58" font-size="8.5" text-anchor="middle" fill="#c27c00">→4-20mA</text>
+      <g stroke="#2d8640" stroke-width="1.6"><line x1="98" y1="22" x2="104" y2="22"/><line x1="98" y1="50" x2="104" y2="50"/><line x1="98" y1="78" x2="104" y2="78"/>
+        <line x1="144" y1="50" x2="170" y2="70"/><line x1="98" y1="106" x2="170" y2="80"/><line x1="98" y1="134" x2="170" y2="88"/></g>
+      <rect x="170" y="50" width="66" height="56" rx="8" fill="#0b8585"/>
+      <text x="203" y="72" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">無線子機</text>
+      <text x="203" y="86" font-size="8.5" text-anchor="middle" fill="#e2f4f3">アナログ多点入力</text>
+      <text x="203" y="98" font-size="8.5" text-anchor="middle" fill="#e2f4f3">屋外ボックス内</text>
+      <line x1="226" y1="50" x2="226" y2="26" stroke="#0b8585" stroke-width="3"/>
+      <text x="250" y="36" font-size="9" fill="#0b8585">アンテナは</text><text x="250" y="48" font-size="9" fill="#0b8585">盤外・高所</text>
+      <text x="203" y="124" font-size="9" text-anchor="middle" fill="#c4372f">電源：動力盤からAC/DC24V</text>
+      <!-- radio -->
+      <path class="flow" d="M226 26 Q 280 120 250 190" fill="none" stroke="#0b8585" stroke-width="2.5"/>
+      <text x="290" y="110" font-size="10" fill="#0b8585" font-weight="700">920MHz</text><text x="290" y="123" font-size="10" fill="#0b8585" font-weight="700">LoRa</text>
+      <!-- gateway -->
+      <rect x="196" y="190" width="100" height="40" rx="8" fill="#14305c"/>
+      <text x="246" y="208" font-size="10" text-anchor="middle" fill="#fff" font-weight="700">親機・ゲートウェイ</text>
+      <text x="246" y="222" font-size="8.5" text-anchor="middle" fill="#c9d7ea">事務所棟の窓際・高所</text>
+      <line x1="246" y1="230" x2="246" y2="256" stroke="#6a46c2" stroke-width="3"/>
+      <rect x="206" y="256" width="80" height="24" rx="5" fill="#6a46c2"/><text x="246" y="272" font-size="9.5" text-anchor="middle" fill="#fff">工場LAN（HUB）</text>
+      <line x1="206" y1="268" x2="150" y2="268" stroke="#6a46c2" stroke-width="3"/>
+      <rect x="80" y="254" width="70" height="30" rx="5" fill="#fff" stroke="#6a46c2"/><text x="115" y="273" font-size="9.5" text-anchor="middle" fill="#6a46c2">事務所PC</text>
+      <text x="115" y="300" font-size="9" text-anchor="middle" fill="#5d6a7a">ブラウザ（HTTP）で閲覧</text>
+      <text x="246" y="300" font-size="9" text-anchor="middle" fill="#5d6a7a">IPは情シスに払い出し依頼</text>
+      <text x="170" y="322" font-size="9.5" text-anchor="middle" fill="#c4372f">振動は「傾向値（実効値）」で送る。波形解析は別手段</text>
+    </svg>
+  </figure>
+  <div class="k k3">設計の順番：<b>①測定項目と目的 → ②センサーと出力信号 → ③子機の入力点数・種類・電源 → ④無線方式と経路（現地試験） → ⑤親機の位置とLAN接続 → ⑥見せ方（画面・帳票・警報） → ⑦通信断時の対策</b></div>
+  <div class="k k4">ハカルプラスの構成で考えるなら、アナログ多点入力の子機（例：HLR‑A8はDC4〜20mA／DC1〜5Vの8点入力）＋IoTゲートウェイHLR‑GW、という組み合わせが候補になります（メーカー掲載情報より）。Pt100を直接入力できるかは今回の資料では確認できないため、<b>温度変換器（Pt100→4〜20mA）を入れる前提</b>にしています <span class="tbc">直接入力可否は要確認</span></div>
+  <h3 class="mt" style="font-size:15px;color:var(--navy)">現地調査・設計チェックリスト</h3>
+  <div class="chk" data-w="checklist"></div>
+  <div class="quiz" data-quiz="c5"></div>
+</section>
+
+<!-- ===================== 第6章 ===================== -->
+<section class="ls" data-ch="6" data-t="実務演習">
+  <h2 class="lh">実務演習・理解度チェック</h2>
+  <div class="k k1">現場で実際に出会う場面を想定した問題です。答えを選ぶと、正解・不正解と詳しい解説が出ます。<b>8割以上で章クリア</b>を目指しましょう。</div>
+  <div class="quiz" data-quiz="c6"></div>
+  <div class="k k5">全問を説明付きで答えられれば、「冷却塔のセンサーからPCにデータが届く仕組み」を自分で設計・説明できるレベルに到達しています。間違えた問題は、該当する章に戻って確認しましょう。</div>
+</section>
+
+</div><!-- /lessons -->
+<div class="donebox" id="donebox" hidden>
+  <div id="doneMsg" class="small">この章の内容を理解できたら、学習完了にしましょう。</div>
+  <button class="donebtn" id="doneBtn">この章を学習完了にする</button>
+</div>
+</div></main>
+
+<nav id="bbar"></nav>
+<div id="sheetBg"></div>
+<div id="sheet" role="dialog" aria-modal="true"></div>
+<script>
+(function(){
+
+/* ================= データ ================= */
+var CH=[
+ {t:'無線通信の基礎',s:'電波・周波数・920MHz帯・障害物・アンテナ・受信感度'},
+ {t:'無線通信方式',s:'ASK/FSK/PSK・GFSK・LoRa・チャープ・スペクトラム拡散・SF',tag:'最重要'},
+ {t:'無線システムの構成',s:'子機・親機・ゲートウェイ・LAN・IP・Modbus・VPN'},
+ {t:'センサー・計装技術',s:'4〜20mA・電圧信号・A/D変換・周期・センサーの種類'},
+ {t:'冷却塔への実装・実践',s:'測定ポイント・データ活用・設置の課題・設計演習',tag:'到達目標'},
+ {t:'実務演習・理解度チェック',s:'現場を想定した選択式問題と解説'}
+];
+var CATN={rf:'無線技術',net:'ネットワーク',ins:'計装・センサー',warn:'注意・トラブル'};
+var CATC={rf:'var(--rf)',net:'var(--net)',ins:'var(--ins)',warn:'var(--warn)'};
+
+/* 用語集  key:[表記, 分類, 説明] */
+var G={
+radio:['電波','rf','空間を伝わる電気と磁気の波（電磁波）のうち、主に3THz以下のもの。光と同じ速さで進み、アンテナで送受信する。'],
+freq:['周波数','rf','波が1秒間に振動する回数。単位はHz（ヘルツ）。1MHz＝100万Hz、1GHz＝10億Hz。'],
+wavelength:['波長','rf','波1つ分の長さ。λ＝c÷f（c：光速 約3×10⁸m/s、f：周波数）。920MHzで約33cm。'],
+tokusho:['特定小電力無線局','rf','送信出力が小さく、技適を受けた機器なら免許なしで使える無線局の区分。920MHz帯では送信出力20mW以下・1mW以下の区分がある。'],
+carrier:['キャリアセンス','rf','電波を出す前に、その周波数を他の機器が使っていないか確認する仕組み。混信を防ぐために920MHz帯の技術基準で定められている。'],
+fspl:['自由空間伝搬損失','rf','障害物のない理想空間で、距離に応じて電波が弱まる量。距離・周波数が2倍でそれぞれ約6dB増える。'],
+db:['dB（デシベル）','rf','比を対数で表す単位。3dB≒2倍、10dB＝10倍、20dB＝100倍。掛け算を足し算で扱える。'],
+dbm:['dBm','rf','1mWを0dBmとした電力の表し方。20mW≒13dBm、−100dBm＝10⁻¹⁰mW。受信電力や送信出力に使う。'],
+dbi:['dBi（アンテナ利得）','rf','理想的な全方向アンテナと比べ、特定の方向にどれだけ電波を集められるかを表す値。'],
+diff:['回折','rf','電波が障害物の縁を回り込んで裏側へ届く現象。波長が長い（周波数が低い）ほど起きやすい。'],
+refl:['反射','rf','電波が金属などの面ではね返る現象。金属面はほぼ全反射する。'],
+atten:['減衰・吸収','rf','電波が距離や物質（コンクリート・水・人体など）を通るときに弱まること。'],
+multipath:['マルチパス','rf','直接波と反射波など複数の経路の電波が重なること。場所により強め合い・打ち消し合いが起き、受信強度が数十cmで大きく変わることがある。'],
+fresnel:['フレネルゾーン','rf','送受信アンテナを結ぶ線の周りに広がる、電波の通り道となる楕円体の空間。中央で最も太く、ここに障害物が入ると損失が増える。'],
+antenna:['アンテナ','rf','電気信号と電波を相互に変換する装置。向き（偏波）、高さ、周囲の金属の影響を大きく受ける。'],
+sens:['受信感度','rf','受信機が正しくデータを受け取れる最小の受信電力（dBm）。値が小さい（マイナスに大きい）ほど高性能。'],
+margin:['マージン（フェードマージン）','rf','受信電力が受信感度をどれだけ上回っているかの余裕（dB）。天候・人の動き・季節による変動に備える。'],
+rssi:['RSSI','rf','Received Signal Strength Indicator。受信信号の強さ（dBm等）。設置時・トラブル時の確認に使う。'],
+snr:['SNR（信号対雑音比）','rf','信号の強さと雑音の強さの比（dB）。プラスなら信号が雑音より強い。LoRaはマイナスでも復調できる。'],
+crc:['CRC（誤り検出）','rf','データに付け加える検査用の値。受信側で計算し直して一致しなければ、データが壊れたと判断する。'],
+mod:['変調','rf','データ（0と1）を電波に乗せるために、搬送波の振幅・周波数・位相などを変化させること。元に戻すことを復調という。'],
+carrierw:['搬送波','rf','情報を乗せる前の、一定の周波数の電波。これを変調して情報を運ぶ。'],
+ask:['ASK','rf','Amplitude Shift Keying（振幅偏移変調）。波の大きさで0と1を表す。'],
+fsk:['FSK','rf','Frequency Shift Keying（周波数偏移変調）。周波数の違いで0と1を表す。電波の強弱の影響を受けにくい。'],
+psk:['PSK','rf','Phase Shift Keying（位相偏移変調）。波の位相（タイミング）を変えて0と1を表す。'],
+gfsk:['GFSK','rf','Gaussian FSK。ガウシアンフィルターで周波数の変化を滑らかにしたFSK。占有周波数幅が狭く、920MHz帯の小電力無線やBluetoothで使われる。'],
+gauss:['ガウシアンフィルター','rf','入力をガウス分布（釣鐘型）の重みでならすローパスフィルター。四角い0/1信号を滑らかにする。'],
+bt:['BT積','rf','ガウシアンフィルターの帯域幅B［Hz］と1ビットの時間T［s］の積。小さいほど滑らかで帯域は狭いが、符号間干渉が増える。'],
+isi:['符号間干渉','rf','前後のビットの波形が重なって、0と1の判定を邪魔すること。'],
+multihop:['マルチホップ','rf','子機同士がデータをバケツリレーのように中継して、親機まで届ける方式。1台あたりの距離は短くても広い範囲をカバーできる。'],
+lora:['LoRa','rf','Semtech社が開発した、チャープ・スペクトラム拡散による変調方式（物理層）。低速だが受信感度が非常に良く、長距離・低消費電力の通信に向く。'],
+chirp:['チャープ信号','rf','時間とともに周波数が連続的に上がる（または下がる）信号。LoRaは開始位置のずらし量でデータを表す。'],
+dechirp:['逆拡散（デチャープ）','rf','受信したチャープに逆向きのチャープを掛け合わせ、一定周波数の信号に戻す処理。信号のエネルギーが1点に集まる。'],
+css:['CSS','rf','Chirp Spread Spectrum（チャープ・スペクトラム拡散）。LoRaが使う変調方式の名称。'],
+ss:['スペクトラム拡散','rf','データを本来より広い周波数幅に広げて送り、受信側で元に戻す技術。雑音・干渉に強く、弱い信号でも取り出せる。'],
+pgain:['処理利得','rf','スペクトラム拡散で、逆拡散により信号が雑音より相対的に強くなる分（dB）。拡散率が大きいほど大きい。'],
+sf:['SF（拡散率）','rf','Spreading Factor。LoRaで1シンボルを何チップに広げるか（2^SF）。大きいほど遠くまで届くが遅くなる。一般に7〜12。'],
+bw:['帯域幅','rf','信号が使う周波数の幅。LoRaでは125kHz等。広いほど速く送れるが、感度はやや下がる。'],
+cr:['符号化率（CR）','rf','送るデータのうち、元の情報が占める割合。LoRaでは4/5〜4/8。冗長分は誤り訂正に使う。'],
+lorawan:['LoRaWAN','rf','LoRa Allianceが策定した、LoRaを使うネットワークの通信規約。認証・暗号化・ネットワークサーバー構成などを定める。'],
+lorapriv:['LoRaプライベート','rf','LoRa変調だけを使い、上位の通信手順はメーカー独自とする方式。ネットワークサーバー不要で、同じメーカーの機器間で通信する。'],
+adr:['ADR','rf','Adaptive Data Rate。LoRaWANで、電波状況に応じてSF等を自動調整する機能。'],
+lpwa:['LPWA','rf','Low Power Wide Area。低消費電力で広い範囲をカバーする無線通信の総称。LoRa、Sigfox、LTE‑Mなど。'],
+child:['無線子機','rf','センサーの信号を取り込み、無線で親機へ送る機器。送信機・端末とも呼ぶ。'],
+parent:['無線親機','rf','複数の子機から無線でデータを受け取る機器。多くはゲートウェイ機能も兼ねる。'],
+gw:['ゲートウェイ','net','異なる通信方式・ネットワークの間をつなぎ、データを変換して受け渡す機器。例：920MHz無線 ⇔ Ethernet（LAN）。'],
+plc:['PLC','ins','Programmable Logic Controller。設備を制御する産業用コンピューター。Modbus等でデータを受け渡しできる。'],
+logger:['データロガー','ins','測定データを一定周期で記録・保存する機器。Web画面・帳票・メール通報機能を持つものもある。'],
+lan:['LAN','net','Local Area Network。工場・事務所内のネットワーク。Ethernet（LANケーブル）やWi‑Fiでつなぐ。'],
+ethernet:['Ethernet','net','LANケーブルを使う有線ネットワークの規格。10BASE‑T、100BASE‑TXなど。'],
+wifi:['Wi‑Fi','net','無線LANの規格（IEEE 802.11）。主に2.4GHz・5GHz帯。920MHzの小電力無線とは別のシステム。'],
+lte:['LTE','net','携帯電話の4G回線。SIMを入れたLTEルーターで、LAN工事のない場所からもインターネットに接続できる。'],
+server:['サーバー','net','データの保存・配信などのサービスを提供するコンピューター。社内設置（オンプレミス）とクラウドがある。'],
+tcpip:['TCP/IP','net','LANやインターネットで使われる通信規約の一式。IPが宛先への配送、TCPが確実な受け渡しを担う。'],
+ip:['IPアドレス','net','ネットワーク上の機器の住所。IPv4では0〜255の数字4つ（例：192.168.1.100）。同じネットワーク内で重複させてはいけない。'],
+subnet:['サブネットマスク','net','IPアドレスのどこまでがネットワーク部（町名）かを示す値。255.255.255.0（/24）なら先頭3つがネットワーク部。'],
+dgw:['デフォルトゲートウェイ','net','自分のネットワークの外へ通信するときの出口となるルーターのIPアドレス。'],
+http:['HTTP','net','Webページをやりとりする通信規約。標準ポート80。親機・ロガーの画面をブラウザで見るときに使う。'],
+https:['HTTPS','net','HTTPを暗号化（TLS）したもの。標準ポート443。インターネット経由の閲覧はこちらが基本。'],
+ftp:['FTP','net','ファイル転送の通信規約。標準ポート21。CSVファイルの取り出しなどに使う。通信は暗号化されないため社内LANでの利用が前提。'],
+vpn:['VPN','net','Virtual Private Network。インターネット上に暗号化された専用トンネルを作り、遠隔地のLANに安全に接続する仕組み。'],
+modbus:['Modbus','net','計装・制御機器でよく使われる通信規約。マスター（クライアント）が問い合わせ、スレーブ（サーバー）がレジスタの値を返す。'],
+rtu:['Modbus‑RTU','net','RS‑485などのシリアル通信で使うModbus。局番で相手を指定する。'],
+mtcp:['Modbus/TCP','net','Ethernet（TCP/IP）上で使うModbus。IPアドレスと標準ポート502で相手を指定する。'],
+rs485:['RS‑485','net','2本の線の電圧差で信号を送る、ノイズに強いシリアル通信の規格。複数台を1本の線に数珠つなぎできる。両端に終端抵抗を付ける。'],
+slmp:['SLMP','net','三菱電機のPLC等と、Ethernet経由でデータをやりとりするための通信規約。'],
+ma420:['4〜20mA','ins','計装の標準アナログ信号。測定範囲の0%を4mA、100%を20mAの電流で表す。配線抵抗やノイズに強い。'],
+livezero:['ライブゼロ','ins','測定値0%でも信号がゼロにならない（4mAや1Vが流れる）方式。信号ゼロを断線として検知できる。'],
+wire2:['2線式','ins','電源供給と信号出力を同じ2本の線で行う伝送器の接続方式。4〜20mAで一般的。'],
+contact:['無電圧接点','ins','電圧を持たないスイッチ（リレー）接点の開閉信号。受信側が電圧をかけてON/OFFを読み取る。'],
+adc:['A/D変換','ins','アナログ値（電流・電圧）を一定間隔のデジタル数値に変換すること。ビット数が多いほど細かく表せる。'],
+resolution:['分解能','ins','表せる最小の変化量。測定範囲÷2^ビット数。精度（正しさ）とは別物。'],
+mperiod:['測定周期','ins','センサー・子機が値を取り込む間隔。'],
+tperiod:['送信周期','rf','子機が無線でデータを送る間隔。電池寿命・電波の混雑・送信時間制限に影響する。'],
+rtd:['測温抵抗体（Pt100）','ins','白金の電気抵抗が温度で変わる性質を使う温度センサー。Pt100は0℃で100Ω。精度が良く冷却水の測定に多い。'],
+tc:['熱電対','ins','異なる2種類の金属をつなぎ、両端の温度差で生じる起電力（ゼーベック効果）から温度を測るセンサー。高温に強い。'],
+ct:['CT（変流器）','ins','電線に流れる大きな電流を、比例した小さな電流に変換するセンサー。モーター電流の測定に使う。'],
+ipcode:['IP保護等級','warn','防塵・防水性能を表す規格（IEC 60529／JIS C 0920）。IP65なら防塵（6）・噴流水に耐える（5）。'],
+rms:['実効値（RMS）','ins','変動する値を「同じ仕事をする一定値」に換算したもの。振動の大きさを1つの数値で表すのに使う。']
+};
+
+/* 冷却塔の測定ポイント */
+var TP={
+1:{t:'外気温度・湿球温度',c:'#c27c00',
+ what:'冷却塔に入る外気の乾球温度と湿度（そこから湿球温度を求める）。',
+ why:'冷却塔は水の蒸発で冷やすため、冷水温度が下がれる限界は外気の湿球温度で決まる。性能評価（アプローチ）の基準になる。',
+ where:'空気吸込口の近くで、排気の再循環・直射日光・飛散水の影響を受けない位置。日射よけ（シェルター）の中。',
+ sensor:'温湿度センサーで乾球温度と相対湿度を測り、湿球温度は計算で求める方法が一般的。通風乾湿計で直接測る方法もある。',
+ sig:'温度・湿度それぞれ4〜20mA（2点）、0〜10V、またはRS‑485（Modbus）出力の機種がある。',
+ wl:'入力が2点必要。屋外なので子機の防水・日射対策。湿球温度の計算をどこで行うか（子機・ロガー・PC）を決めておく。',
+ use:'アプローチ（冷水−湿球）を監視し、充填材の汚れや性能低下を発見。外気条件に応じたファン運転の最適化（省エネ）。'},
+2:{t:'温水温度（入口）',c:'#c4372f',
+ what:'熱源機器から戻って冷却塔に入る水の温度。',
+ why:'冷却塔にかかる熱負荷（レンジ＝温水−冷水）と冷却熱量の計算に必要。',
+ where:'冷却塔入口配管。保護管（ウェル）を配管に挿入して測るのが基本。',
+ sensor:'測温抵抗体（Pt100）＋温度変換器、または変換器一体型の温度伝送器。',
+ sig:'Pt100は抵抗値の変化 → 変換器で4〜20mAに。子機が測温抵抗体を直接入力できる場合は変換器不要（機種ごとに要確認）。',
+ wl:'入口配管は塔の高い位置にあることが多く、子機を近くに置くとアンテナ位置は有利。点検のしやすさ・振動・飛散水に注意。',
+ use:'レンジの推移で熱負荷を把握。流量と組み合わせて冷却熱量Qを算出。'},
+3:{t:'冷水温度（出口）',c:'#21467f',
+ what:'冷却塔で冷やされ、水槽から出ていく水の温度。',
+ why:'冷却塔の「成果」そのもの。冷凍機など熱源機器の効率に直結し、設定値を守れているかの監視対象。',
+ where:'冷却塔出口配管。水槽内は場所により温度ムラが出るため、配管で測るのが望ましい。',
+ sensor:'測温抵抗体（Pt100）＋温度変換器。',
+ sig:'変換後4〜20mA。',
+ wl:'出口配管は低い位置で架台の鋼材に囲まれやすく、電波的に不利。センサーケーブルを延ばし、子機は見通しの良い位置へ。',
+ use:'冷水温度上昇の警報、アプローチの算出、ファン制御の効果確認。'},
+4:{t:'循環水流量',c:'#21467f',
+ what:'冷却塔を流れる冷却水の量（m³/h）。',
+ why:'冷却熱量の計算に必須。ポンプ・ストレーナの詰まりや散水量不足の発見にも使う。',
+ where:'冷却塔入口または出口配管の直管部。上流・下流に必要な直管長は流量計の仕様による。',
+ sensor:'電磁流量計（導電性の液体に使用。冷却水は一般に適用可）。後付けなら配管を切らない外付け超音波流量計。',
+ sig:'瞬時流量を4〜20mA、積算量をパルスで出力する機種が一般的。',
+ wl:'流量計自体の電源（AC/DC24V）が必要。積算パルスを送るなら子機のパルス入力対応を確認。',
+ use:'Q＝流量×レンジ×比熱で冷却熱量を算出。流量低下でポンプ・ストレーナを点検。'},
+5:{t:'冷却水槽水位',c:'#0b8585',
+ what:'冷却塔下部水槽の水面の高さ。',
+ why:'蒸発・飛散・ブローで水は減り、補給水で補う。水位低下はポンプの空気吸込み（空運転）、上昇はオーバーフローや補給水ボールタップ故障のサイン。',
+ where:'水槽内で、波立ちや補給水・吸込口の影響が少ない位置。必要に応じて静水管を設ける。',
+ sensor:'投込式水位計（水圧から水位を算出）、電極式・フロートスイッチ（上限・下限の接点）、超音波・電波式レベル計。',
+ sig:'連続値は4〜20mA、上限・下限は無電圧接点。',
+ wl:'水面・水槽は電波を吸収するので、子機は水槽の直近を避けてケーブルで離す。重要な低水位警報は有線の警報・インターロックも併用。',
+ use:'低水位・満水の警報。補給水の傾向から漏水や運転異常を発見。'},
+6:{t:'ファン・モーターの振動',c:'#c27c00',
+ what:'ファンモーター・減速機・軸受の振動の大きさ。',
+ why:'羽根の汚れや破損によるアンバランス、軸受の劣化、ボルトのゆるみは振動の増加として現れる。壊れる前に見つけられる（予知保全）。',
+ where:'モーターの軸受部、減速機のケース。測定方向（水平・垂直・軸方向）を決めて固定する。',
+ sensor:'圧電式加速度センサー＋振動変換器（加速度を振動速度の実効値などに変換）。',
+ sig:'変換器から振動速度の実効値（mm/s）などを4〜20mAで出力。生の波形は高速通信が必要。',
+ wl:'波形をそのまま送るのはLoRaなど低速方式には不向き → 変換器で傾向値にしてから送る。ファンデッキは振動・高湿度・回転体に近いので、子機は離して設置し作業安全も考慮。',
+ use:'振動値の傾向監視としきい値警報。判定基準はISO 20816系などの規格やメーカー基準を参照（適用は要確認）。'},
+7:{t:'モーター電流',c:'#c27c00',
+ what:'ファンモーターに流れる電流。',
+ why:'過負荷（羽根角度・着氷・軸受の固着など）、ベルトの滑り・破断（電流低下）、欠相などの異常を検知できる。消費電力・省エネの評価にも使える。',
+ where:'動力盤内のモーター回路（電線にCTを取り付け）。インバーター駆動なら、インバーターの出力電流を通信で読む方法もある。',
+ sensor:'CT（変流器）＋電流変換器、クランプ式電流センサー、または電力計。',
+ sig:'変換器から4〜20mA。電力計・インバーターはRS‑485（Modbus）の場合が多い。',
+ wl:'動力盤は金属製 → 子機を盤内に入れるならアンテナは盤外へ。高電圧部の作業は有資格者が行う。インバーター出力側は波形がひずむので対応した計器を選ぶ。',
+ use:'電流の急増・急減の警報、運転時間・負荷率の記録、回転数制御による省エネ効果の確認。'}
+};
+
+/* 機器の役割 */
+var DEV=[
+ ['sensor','センサー','温度・流量・水位などの物理量を測り、電気信号（4〜20mA、電圧、接点など）に変える。','測る','Pt100＋変換器、電磁流量計、投込式水位計'],
+ ['child','無線子機','センサーの信号を取り込み（A/D変換）、デジタルデータにして無線で送る。送信機・端末とも呼ぶ。','アナログ→無線','ハカルプラス HLR‑A1／A8、くにまる子機（R3‑NW1等）'],
+ ['parent','無線親機','複数の子機から無線データを受け取る。子機の登録・グループ管理も行う。','無線を受ける','ハカルプラス HLR‑GW、くにまる WL40EW2'],
+ ['gw','ゲートウェイ','異なる通信方式の間をつなぐ「通訳」。920MHz無線のデータをLAN（Ethernet）用に変換する。親機と一体のことが多い。','無線→LAN変換','HLR‑GW（IoTゲートウェイ）、WL40EW2（ワイヤレスゲートウェイ）'],
+ ['plc','PLC','設備を制御するコンピューター。Modbus等でデータを受け取り、ポンプ・ファンの制御や警報に使う。','制御','既設の空調・設備制御盤のPLC'],
+ ['logger','データロガー','データを一定周期で記録し、Web画面・帳票・メールで見せる。','記録・表示','エム・システム技研 DL30（Webデータロガー）'],
+ ['lte','LTEルーター','携帯電話回線でLANをインターネットにつなぐ。LAN工事ができない場所からの遠隔監視に使う。','外部回線','SIM内蔵の産業用ルーター'],
+ ['lan','LAN','工場・事務所内のネットワーク。LANケーブル・HUBで機器をつなぎ、IPアドレスで通信する。','有線IP網','工場LAN、制御用LAN'],
+ ['wifi','Wi‑Fi','LANを無線化したもの（2.4/5GHz帯）。920MHzの子機⇔親機の無線とは別物。','無線IP網','事務所のアクセスポイント'],
+ ['server','サーバー','データを集めて保存し、多数の利用者に配信するコンピューター。社内設置またはクラウド。','保存・配信','監視サーバー、クラウドサービス'],
+ ['pc','PC・スマホ','ブラウザや専用ソフトで、データを見たり帳票を出したりする最終的な利用者端末。','見る','事務所PC、保全担当のスマホ']
+];
+
+/* 設計チェックリスト */
+var CHK=[
+ '測定項目ごとに「目的」と「必要な更新間隔」を決めた',
+ 'センサーの出力信号（4〜20mA／電圧／接点／RS‑485）と子機の入力仕様を照合した',
+ '2線式センサーのループ電源・変換器の要否を確認した',
+ '子機の設置場所に電源（AC／DC24V）があるか、電池式なら寿命条件を確認した',
+ '子機・アンテナを金属の陰・金属盤内に置かない計画にした',
+ '現地で通信試験を行い、RSSIと受信成功率を記録した',
+ '親機の設置場所とLAN接続先（HUB・ポート）を決め、IPアドレスを情報システム担当から受け取った',
+ '防水・防塵（IP等級）、日射・高温、振動への対策を決めた',
+ '通信断を検知する仕組み（最終受信時刻の監視・警報）を決めた',
+ '重要な警報（低水位・停止など）に有線のバックアップがあるか確認した',
+ '製品の仕様は最新のカタログ・取扱説明書で確認した（要確認事項を残していない）'
+];
+
+/* ================= 問題（o[0]が正解。表示時にシャッフル） ================= */
+var QZ={
+c1:[
+ {q:'920MHzの電波の波長に最も近いのはどれ？',o:['約33cm','約3.3m','約3.3cm','約92cm'],
+  e:'λ＝c÷f＝3×10⁸ ÷ 920×10⁶ ≒ 0.33m。2.4GHzなら約12.5cm、429MHzなら約70cmです。'},
+ {q:'同じ出力・同じアンテナで、通信距離を2倍にしたとき、自由空間伝搬損失はどうなる？',o:['約6dB増える（受信電力は約1/4）','約2dB増える','変わらない','約3dB減る'],
+  e:'自由空間伝搬損失は20log₁₀(d)に比例するので、距離2倍で20log₁₀2≒6dB増えます。6dBは電力で約4分の1です。'},
+ {q:'冷却塔の鋼製ケーシングの裏側に子機を付けたら通信が不安定になった。最初に試すべき対策は？',o:['子機・アンテナを親機から見通せる面や塔上端より高い位置へ移す','送信出力を上げるよう無線モジュールを改造する','PCのIPアドレスを変更する','子機を金属製の箱に入れて保護する'],
+  e:'金属は電波を遮断・反射します。見通しを確保するのが基本対策です。技適を受けた機器の改造は電波法上できません。IPアドレスはLAN側の設定で、無線区間とは無関係です。'}
+],
+c2:[
+ {q:'GFSKでガウシアンフィルターを使う主な目的は？',o:['周波数の切り替えを滑らかにして、使う周波数の幅を狭くするため','通信距離を10倍にするため','データを暗号化するため','電池の電圧を安定させるため'],
+  e:'FSKの急な周波数変化は余分な周波数成分を生みます。ガウシアンフィルターで変化を滑らかにし、割り当てられたチャネル幅に収めます。'},
+ {q:'LoRaがノイズより弱い信号でも受信できる主な理由は？',o:['広い帯域に拡散したチャープ信号を受信側で逆拡散し、信号のエネルギーを集めるため（処理利得）','他の方式より送信出力が大きいため','周波数が他の方式より低いため','誤り訂正を一切しないため'],
+  e:'スペクトラム拡散の処理利得により、SNRがマイナスでも復調できます。920MHz帯の送信出力の上限は他方式と同じです。'},
+ {q:'LoRaでSFを7から12に上げると、一般にどうなる？',o:['届きやすくなるが、通信速度は下がり、送信時間（消費電力）は増える','速度が上がり、距離も伸びる','何も変わらない','帯域幅が狭くなり、速度が上がる'],
+  e:'SFを1上げるとシンボル時間は2倍、必要SNRは約2.5dB改善します。距離と速度・電力はトレードオフです。'},
+ {q:'ハカルプラスHLRシリーズの「LoRa Private」の説明として正しいのは？',o:['LoRa変調を使い、メーカー独自の手順で子機とIoTゲートウェイが通信する方式（LoRaWANではない）','LoRaWANの正式名称','有線RS‑485の名称','無線局免許が必要な方式'],
+  e:'LoRaは変調方式、LoRaWANはその上の標準プロトコルです。LoRa Privateは独自プロトコルなので、他社のLoRaWAN機器とは基本的につながりません。'}
+],
+c3:[
+ {q:'920MHz無線区間とLAN区間について正しい説明は？',o:['無線区間では機器IDなどで子機を区別し、IPアドレスを持つのは親機のLAN側から先','子機1台ごとにIPアドレスを設定し、PCから直接pingで確認する','920MHz無線はWi‑Fiの一種なのでLANと同じ設定で動く','LANケーブルを抜くと子機の電波も止まる'],
+  e:'一般的な特小・LoRaプライベート機器では、無線区間はメーカー独自のIDやグループで管理します。親機（ゲートウェイ）が通訳となり、LAN側に1つのIPアドレスを持ちます。'},
+ {q:'親機が192.168.1.100（255.255.255.0）、PCが192.168.1.20（255.255.255.0）。この2台は？',o:['同じネットワーク（192.168.1）なので直接通信できる','ネットワークが違うのでルーターが必要','IPアドレスが重複している','サブネットマスクが不一致'],
+  e:'/24ではIPアドレスの先頭3つ（192.168.1）がネットワーク部です。両方そろっているので同じネットワークです。'},
+ {q:'Modbus‑RTUとModbus/TCPの違いとして正しいのは？',o:['RTUはRS‑485などのシリアル通信、TCPはEthernet（IP）上で動く（標準ポート502）','RTUは無線専用、TCPは有線専用','RTUはデジタル、TCPはアナログ','両者は全く別の規約で、レジスタの考え方も異なる'],
+  e:'どちらも「レジスタ番号で値を読み書きする」考え方は同じで、運ぶ道（シリアルかEthernetか）が違います。'},
+ {q:'冷却塔のデータを社外のスマホから安全に見たい。適切な構成は？',o:['LTEルーターやインターネット回線＋VPN、またはメーカーのHTTPSクラウドサービスを使う','親機のWeb画面（HTTP）をそのままインターネットに公開する','FTPサーバーをインターネットに公開する','920MHz無線の出力を上げてスマホに直接飛ばす'],
+  e:'機器のWeb画面をそのまま公開すると不正アクセスの危険があります。VPNで暗号化トンネルを通すか、HTTPSのサービスを使うのが基本です。'}
+],
+c4:[
+ {q:'0〜100℃を4〜20mAで出力する変換器が8mAを出力している。温度は？',o:['25℃','8℃','50℃','40℃'],
+  e:'(8−4)÷16×100＝25℃。4mAが0℃、20mAが100℃、1mAあたり6.25℃です。'},
+ {q:'4〜20mAの入力が2mA程度に下がった。考えられることは？',o:['断線・センサー電源断などの異常（ライブゼロなので通常は4mA未満にならない）','測定値が−12.5%になった正常な状態','A/D変換の分解能が高すぎる','無線の電波が強すぎる'],
+  e:'4〜20mAは0%でも4mA流れるライブゼロ方式です。4mAを大きく下回るのは異常のサインで、断線検知に使えます。'},
+ {q:'12bitのA/D変換器が表せる段数は？',o:['4,096段','1,024段','12段','65,536段'],
+  e:'2¹²＝4,096。10bitは1,024、16bitは65,536段です。'},
+ {q:'測定周期1秒、送信周期60秒の子機（送信時点の値を送る仕様）。2秒間だけ温度が急上昇した。PCのグラフは？',o:['送信のタイミングと重ならなければ、急上昇は表示されない可能性がある','必ず表示される','60秒遅れで2秒分すべて表示される','平均化されて必ず半分の値で表示される'],
+  e:'PCに届くのは送信された値だけです。短時間の変化を捉えたいなら、送信周期を短くする、最大値保持やしきい値での即時送信機能を使う（機種ごとに要確認）などが必要です。'}
+],
+c5:[
+ {q:'冷却塔の「アプローチ」の定義は？',o:['冷水温度 − 外気の湿球温度','温水温度 − 冷水温度','温水温度 − 外気の乾球温度','冷水温度 − 外気の乾球温度'],
+  e:'温水−冷水は「レンジ」です。アプローチは湿球温度にどこまで近づけたかで、大きくなると性能低下のサインです。'},
+ {q:'ファンの振動をLoRa方式の子機で監視したい。適切な方法は？',o:['加速度センサー＋振動変換器で振動速度の実効値など「傾向値」にしてから4〜20mAで子機へ入力する','加速度の生波形を1秒に数千点、そのまま無線で送る','子機をファンの羽根に直接取り付ける','振動センサーのアンテナを延長する'],
+  e:'LoRaは低速で送信時間制限もあるため、波形データの伝送には不向きです。傾向監視には実効値などの代表値を送ります。'},
+ {q:'冷却水槽の低水位警報（ポンプの空運転防止）の考え方として適切なのは？',o:['無線による監視に加えて、有線の接点による警報・インターロックも併用する','無線で十分なので有線は撤去する','電池節約のため送信周期を1時間に延ばす','水位計の子機を水槽の水面すぐ上に置く'],
+  e:'無線は「途切れることがある」前提で設計します。設備保護に関わる重要な信号は有線で確保し、無線は監視・記録に使うのが安全です。'},
+ {q:'無線親機の設置場所として最も適切なのは？',o:['LANと電源が取れる範囲で、子機の方向が開けた窓際・屋上などの高い位置','電気室の奥の鋼製盤の中','地下ピット','冷却塔の水槽の中'],
+  e:'親機も子機と同様、見通し・高さ・金属からの距離が重要です。移設が難しければアンテナだけを屋外へ出す方法もあります。'}
+],
+c6:[
+ {q:'【構成】冷却塔に温度センサー（Pt100）を4台設置し、事務所のPCで見たい。必要な構成として最も適切なのは？',o:['Pt100→温度変換器（4〜20mA）→アナログ4点以上入力の無線子機（または1点入力の子機×4）→920MHz無線→親機・ゲートウェイ→工場LAN→PC','Pt100を事務所のWi‑Fiルーターに直接つなぐ','親機を冷却塔に置き、子機を事務所に置けばセンサー配線は不要','各Pt100にIPアドレスを設定すれば無線子機は不要'],
+  e:'センサー（抵抗値）→変換器（電流）→子機（A/D変換・無線送信）→親機（受信・LAN変換）→LAN→PCが基本の流れです。例としてハカルプラスにはアナログ8点入力のHLR‑A8（DC4〜20mA/DC1〜5V）やIoTゲートウェイHLR‑GWがあります（メーカー掲載情報）。子機の電源、親機の位置、IPアドレスの払い出しも必要です。'},
+ {q:'【無線化】4〜20mA出力のセンサーを無線化するために必要なものは？',o:['4〜20mA（電流）入力に対応した無線子機、2線式ならループ電源、対になる親機・ゲートウェイ、レンジのスケーリング設定','LANケーブルとHUBだけ','250Ωの抵抗をつなぐだけで電波として飛ぶ','センサーのケーブルをアンテナとして延長する'],
+  e:'子機の入力が電流に対応しているか（HLR‑A1ならDC0〜20mAを設定選択）、センサーへの電源供給をどうするか、4mA＝何℃、20mA＝何℃という換算設定をどこで行うかを確認します。'},
+ {q:'【信号】0〜5V出力と4〜20mA出力の違いとして正しいのは？',o:['4〜20mAは電流信号で配線抵抗・ノイズに強く、4mA未満で断線を検知できる。0〜5Vは配線が長いと誤差が出やすく、0Vが値ゼロか断線か区別できない','0〜5Vの方が長距離配線に強い','測定範囲が違うだけで、性能は同じ','4〜20mAはデジタル信号、0〜5Vはアナログ信号'],
+  e:'どちらもアナログ信号です。屋外の冷却塔から盤までの長い配線には、電流信号の4〜20mAが選ばれることが多いです。'},
+ {q:'【方式選定】敷地の端にある別棟屋上の冷却塔。親機まで約400mで、途中に建屋がある。温度と水位を5分ごとに送りたい。LoRaとGFSKのどちらが適している？',o:['LoRa：受信感度が良く遠距離・障害物越しに有利で、データ量が少なく低頻度なので低速でも問題ない','GFSK：距離が長いほど高速な方式が有利だから','どちらも920MHzなので必ず同じ結果になる','GFSK：LoRaは屋外では使えないから'],
+  e:'少量・低頻度・長距離はLoRaの得意分野です。ただしカタログ距離をうのみにせず、必ず現地で通信試験を行います。GFSK系でも中継器・マルチホップを使えば届く可能性があります。'},
+ {q:'【方式選定】同じ機械室内の冷却塔群で、多数の測定点を数秒周期で集め、ファンの発停制御も無線で双方向に行いたい。候補として適切なのは？',o:['GFSK系（マルチホップ等）の無線や有線通信','LoRaのSF12で全点を1秒周期で送る','どの方式でも同じ','920MHz帯は屋内で使えないので不可'],
+  e:'データ量が多く、応答の速さも必要な用途では、LoRaの低速さと送信時間の長さがネックになります。近距離・高頻度なら、より高速なGFSK系や有線が候補です。制御用途は安全面から有線も検討します。'},
+ {q:'【トラブル】無線子機から親機にデータが届かない。確認の順番として最も適切なのは？',o:['子機の電源・状態LED → 無線設定（グループ・チャネル・ID・ペアリング）の一致 → アンテナの接続・向き・金属遮蔽 → RSSI・距離・設置高さ → 周囲の干渉','まずPCのIPアドレスとサブネットマスクを変更する','親機のLANケーブルを交換する','ブラウザのキャッシュを削除する'],
+  e:'無線区間の問題は無線側（電源→設定→アンテナ・設置→電波状況）から確認します。PCやLANの設定は無線区間とは無関係です。'},
+ {q:'【周期】測定周期1秒・送信周期60秒（送信時点の値を送る機器）の場合、PCにはどのように表示される？',o:['約60秒ごとに1点ずつ値が更新される。60秒間の短い変化は表示されない可能性があり、PCの更新周期によってはさらに遅れて見える','1秒ごとの値が60個、リアルタイムに表示される','60秒間の平均値が必ず表示される','1秒ごとの値が60秒遅れですべて表示される'],
+  e:'子機が1秒ごとに測っていても、無線で送られるのは60秒に1回です。送る値が瞬時値か平均・最大値かは機器の仕様次第（要確認）です。'},
+ {q:'【トラブル】親機の画面では子機の最終受信時刻が更新されているのに、PCで親機の画面が開けない。確認すべき箇所は？',o:['LANケーブル・HUBのリンクLED、親機とPCのIPアドレス・サブネットマスク、IP重複、pingの応答、ブラウザに入力したURL、PCのファイアウォール・プロキシ設定','子機のアンテナの向き','LoRaのSF設定','温度センサーの校正'],
+  e:'子機→親機は正常なので、問題はLAN（IP通信）側です。「無線側かLAN側か」を最初に切り分けるのが早道です。'},
+ {q:'【IP】親機 192.168.1.100／255.255.255.0 に、PC 192.168.2.20／255.255.255.0 をHUB経由で接続した。結果と対策は？',o:['ネットワーク部（192.168.1と192.168.2）が違うため直接通信できない。PCを192.168.1.x（重複しない番号）に設定する','問題なく通信できる','IPアドレスが重複している','サブネットマスクを0.0.0.0にすれば通信できる'],
+  e:'/24ではネットワーク部が一致する機器同士しか直接通信できません。工場LANでは勝手に番号を決めず、情報システム担当者に空き番号を確認します。'},
+ {q:'【A/D】0〜100℃のレンジを12bitで変換する（範囲全体を使える）とき、1段あたりの分解能は約何℃？',o:['約0.024℃','約0.1℃','約1℃','約0.0015℃'],
+  e:'100÷4,096≒0.024℃。16bitなら約0.0015℃です。ただし分解能と精度は別で、センサー精度以上に正確にはなりません。'},
+ {q:'【用語】LoRaとLoRaWANの関係として正しいのは？',o:['LoRaは電波の変調方式（物理層）、LoRaWANはLoRaを使ってネットワークを構築するための通信規約','LoRaWANはLoRaの古い名前','LoRaは有線、LoRaWANは無線','LoRaWANを使わないとLoRaの電波は出せない'],
+  e:'LoRaは変調方式で、その上にLoRaWAN（標準）を載せることも、メーカー独自のプロトコル（LoRaプライベート）を載せることもできます。'},
+ {q:'【距離】920MHz帯の子機の通信距離を伸ばしたい。不適切な対策はどれ？',o:['送信出力を上げるため、技適を受けた無線機やアンテナを無断で改造する','アンテナを高い位置・見通しの良い位置へ移す','（LoRaの場合）SFを上げる','中継器やマルチホップ構成を使う'],
+  e:'技適（工事設計認証）を受けた機器の改造は、電波法上の問題になります。高さ・見通し・方式の設定・中継で改善します。アンテナ交換・延長も指定品か要確認です。'},
+ {q:'【活用】外気湿球温度・流量・負荷がほぼ同条件なのに、半年でアプローチが徐々に大きくなった。考えられることは？',o:['充填材の汚れ・スケール付着、散水の偏り、ファン風量の低下などによる冷却性能の低下','センサーの分解能が高くなった','無線の通信速度が上がった','アプローチは大きいほど性能が良い'],
+  e:'アプローチ（冷水−湿球）の増加は、冷水が十分に冷えなくなったことを示します。清掃・点検の判断材料になり、これがデータ収集の価値です。'},
+ {q:'【実装】モーター電流を測る子機を鋼製の動力盤内に入れたい。注意点として最も重要なのは？',o:['アンテナを盤外へ出す（指定の延長ケーブル等）など、金属で電波が遮られない対策をとる','盤の扉を閉めれば電波が強くなる','盤内なら防水を気にしなくてよいので屋外用アンテナは不要','電流センサーは不要で、子機がモーターの電流を電波で感知する'],
+  e:'金属盤は電波をほぼ遮断します。アンテナを盤外に出し、延長ケーブルは損失が増えるためメーカー指定品か確認します。高電圧部の作業は有資格者が行います。'},
+ {q:'【データ】冷却塔の循環水流量が100m³/h、温水35℃・冷水30℃のとき、冷却熱量はおよそ？',o:['約580kW','約58kW','約5,800kW','約17kW'],
+  e:'Q≒100÷3.6×4.19×5≒582kW。流量をkg/sに換算（÷3.6）し、水の比熱4.19kJ/(kg·℃)とレンジ5℃を掛けます。'}
+]
+};
+
+/* ================= 共通 ================= */
+var $=function(s,r){return (r||document).querySelector(s)};
+var $$=function(s,r){return Array.prototype.slice.call((r||document).querySelectorAll(s))};
+function R(v,d){return Number(v).toFixed(d===undefined?1:d)}
+function lg(x){return Math.log(x)/Math.LN10}
+
+/* ---- 保存（端末内） ---- */
+var KEY='wl_coolingtower_app_v1', MEM=null;
+function load(){
+  var d=null;
+  try{var s=localStorage.getItem(KEY); if(s) d=JSON.parse(s);}catch(e){}
+  d=d||MEM||{};
+  d.done=d.done||{}; d.seen=d.seen||{}; d.quiz=d.quiz||{}; d.chk=d.chk||{};
+  return d;
+}
+var S=load();
+function save(){MEM=S; try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+/* ---- アニメーション管理（表示中の要素だけ動かす） ---- */
+var ANIMS=[];
+function addAnim(el,fn){ANIMS.push({el:el,fn:fn})}
+var RM=false; try{RM=window.matchMedia('(prefers-reduced-motion: reduce)').matches}catch(e){}
+function loop(t){
+  for(var i=0;i<ANIMS.length;i++){var a=ANIMS[i]; if(a.el.offsetParent!==null){try{a.fn(t)}catch(e){}}}
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+
+function seg(name,opts,on){
+  var h='<div class="seg" data-seg="'+name+'">';
+  opts.forEach(function(o){h+='<button type="button" data-v="'+o[0]+'"'+(String(o[0])===String(on)?' class="on"':'')+'>'+o[1]+'</button>'});
+  return h+'</div>';
+}
+function bindSeg(root,name,cb){
+  var s=root.querySelector('[data-seg="'+name+'"]');
+  s.addEventListener('click',function(e){
+    var b=e.target.closest('button'); if(!b) return;
+    $$('button',s).forEach(function(x){x.classList.toggle('on',x===b)});
+    cb(b.dataset.v);
+  });
+}
+function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;var t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function pathFrom(pts){var d='';for(var i=0;i<pts.length;i++){d+=(i?'L':'M')+R(pts[i][0],1)+' '+R(pts[i][1],1)}return d}
+
+/* ================= ウィジェット ================= */
+var W={};
+
+/* 1-2 周波数と波長 */
+W.lambda=function(el){
+  el.innerHTML=seg('f',[[429,'429MHz'],[920,'920MHz'],[2400,'2.4GHz']],920)+
+  '<svg viewBox="0 0 340 128"><line x1="10" y1="56" x2="330" y2="56" stroke="#dbe1e8"/>'+
+  '<path class="wv" fill="none" stroke="#0b8585" stroke-width="2.5"/>'+
+  '<path class="br" fill="none" stroke="#c4372f" stroke-width="1.6"/><text class="bt" font-size="11.5" fill="#c4372f" text-anchor="middle" font-weight="700"></text>'+
+  '<text x="170" y="124" font-size="10.5" fill="#5d6a7a" text-anchor="middle">波の進む速さ（光速）は同じ → 周波数が高いほど波長は短い</text></svg>'+
+  '<div class="readout"><div>周波数<b class="rf"></b></div><div>波長 λ<b class="rl"></b></div><div>1/4 波長<b class="rq"></b></div></div>';
+  var f=920, wv=$('.wv',el), br=$('.br',el), bt=$('.bt',el);
+  function fmt(m){return m>=1?R(m,2)+'m':R(m*100,1)+'cm'}
+  function upd(){
+    var lam=300/f, px=320/(f/215);
+    $('.rf',el).textContent=f>=1000?(f/1000)+'GHz':f+'MHz';
+    $('.rl',el).textContent=fmt(lam); $('.rq',el).textContent=fmt(lam/4);
+    br.setAttribute('d','M10 90 v6 H'+R(10+px)+' v-6'); bt.setAttribute('x',R(10+px/2)); bt.setAttribute('y',110);
+    bt.textContent='1波長＝'+fmt(lam);
+  }
+  bindSeg(el,'f',function(v){f=+v;upd()}); upd();
+  addAnim(el,function(t){
+    var px=320/(f/215), sh=RM?0:(t/1000*45)%px, p=[];
+    for(var x=10;x<=330;x+=2){p.push([x,56-26*Math.sin(2*Math.PI*(x-10-sh)/px)])}
+    wv.setAttribute('d',pathFrom(p));
+  });
+};
+
+/* 1-4 自由空間伝搬損失 */
+W.fspl=function(el){
+  var X0=44,X1=328,Y0=14,Y1=160;
+  function L(d,f){return 20*lg(d)+20*lg(f)+32.44}
+  function xp(d){return X0+(d/5)*(X1-X0)} function yp(l){return Y0+(l-60)/60*(Y1-Y0)}
+  var g='';
+  [60,80,100,120].forEach(function(v){g+='<line x1="'+X0+'" x2="'+X1+'" y1="'+yp(v)+'" y2="'+yp(v)+'" stroke="#eef1f5"/><text x="'+(X0-4)+'" y="'+(yp(v)+4)+'" font-size="10" text-anchor="end" fill="#5d6a7a">'+v+'</text>'});
+  [0,1,2,3,4,5].forEach(function(v){g+='<text x="'+xp(v)+'" y="'+(Y1+14)+'" font-size="10" text-anchor="middle" fill="#5d6a7a">'+v+'km</text>'});
+  function curve(f){var p=[];for(var d=0.05;d<=5.001;d+=0.05)p.push([xp(d),yp(Math.min(120,L(d,f)))]);return pathFrom(p)}
+  el.innerHTML='<svg viewBox="0 0 340 190">'+g+
+   '<text x="8" y="10" font-size="10" fill="#5d6a7a">損失[dB]（下ほど弱い）</text>'+
+   '<path d="'+curve(920)+'" fill="none" stroke="#0b8585" stroke-width="2.5"/>'+
+   '<path d="'+curve(2400)+'" fill="none" stroke="#6a46c2" stroke-width="2.5" stroke-dasharray="6 4"/>'+
+   '<line class="cl" y1="'+Y0+'" y2="'+Y1+'" stroke="#c4372f" stroke-width="1.2"/>'+
+   '<circle class="c1" r="5" fill="#0b8585"/><circle class="c2" r="5" fill="#6a46c2"/>'+
+   '<text x="250" y="40" font-size="11" fill="#0b8585" font-weight="700">920MHz</text>'+
+   '<text x="250" y="56" font-size="11" fill="#6a46c2" font-weight="700">2.4GHz</text></svg>'+
+   '<div class="ctl"><label>距離</label><input type="range" min="0.1" max="5" step="0.1" value="1"><output></output></div>'+
+   '<div class="readout"><div>920MHzの損失<b class="r1"></b></div><div>2.4GHzの損失<b class="r2"></b></div><div>920MHzの有利さ<b class="r3"></b></div></div>'+
+   '<p class="note">障害物のない理想空間（自由空間）の理論値。実際はこれに障害物・地面・設置条件の損失が加わります。</p>';
+  var inp=$('input',el);
+  function upd(){
+    var d=+inp.value, a=L(d,920), b=L(d,2400);
+    $('output',el).textContent=R(d,1)+'km';
+    $('.cl',el).setAttribute('x1',xp(d)); $('.cl',el).setAttribute('x2',xp(d));
+    $('.c1',el).setAttribute('cx',xp(d)); $('.c1',el).setAttribute('cy',yp(a));
+    $('.c2',el).setAttribute('cx',xp(d)); $('.c2',el).setAttribute('cy',yp(Math.min(120,b)));
+    $('.r1',el).textContent=R(a,1)+'dB'; $('.r2',el).textContent=R(b,1)+'dB'; $('.r3',el).textContent=R(b-a,1)+'dB';
+  }
+  inp.addEventListener('input',upd); upd();
+};
+
+/* 1-5 回折・反射・減衰 */
+W.prop=function(el){
+  var tx='<g><rect x="16" y="120" width="26" height="22" rx="4" fill="#14305c"/><line x1="29" y1="120" x2="29" y2="100" stroke="#14305c" stroke-width="3"/><text x="29" y="158" font-size="10" text-anchor="middle">送信</text></g>';
+  var rx='<g><rect x="298" y="120" width="26" height="22" rx="4" fill="#21467f"/><line x1="311" y1="120" x2="311" y2="100" stroke="#21467f" stroke-width="3"/><text x="311" y="158" font-size="10" text-anchor="middle">受信</text></g>';
+  var ground='<rect x="0" y="142" width="340" height="38" fill="#eef1f5"/>';
+  var G1='<g data-p="d"><path class="flow" d="M34 104 L306 104" stroke="#0b8585" stroke-width="3" fill="none"/><text x="170" y="92" font-size="11.5" text-anchor="middle" fill="#0b8585" font-weight="700">見通しがあれば、まっすぐ届く</text></g>';
+  var G2='<g data-p="f" style="display:none"><rect x="150" y="50" width="40" height="92" fill="#9fb3cf" stroke="#14305c"/><text x="170" y="100" font-size="10" text-anchor="middle" fill="#14305c">障害物</text>'+
+    '<path class="flow" d="M34 104 L168 52" stroke="#0b8585" stroke-width="2.5" fill="none"/>'+
+    '<path d="M196 56 a22 22 0 0 1 14 22 M200 46 a40 40 0 0 1 26 42 M204 38 a60 60 0 0 1 36 56" stroke="#0b8585" stroke-width="2" fill="none" opacity=".8"/>'+
+    '<path class="flow" d="M190 52 Q 260 60 306 104" stroke="#0b8585" stroke-width="2" fill="none"/>'+
+    '<text x="170" y="22" font-size="11.5" text-anchor="middle" fill="#0b8585" font-weight="700">障害物の縁で回り込む（回折）</text><text x="170" y="38" font-size="10" text-anchor="middle" fill="#5d6a7a">波長が長い（周波数が低い）ほど回り込みやすい</text></g>';
+  var G3='<g data-p="r" style="display:none"><rect x="60" y="26" width="220" height="10" fill="#5d6a7a"/><text x="170" y="20" font-size="10.5" text-anchor="middle" fill="#14305c">金属面（例：鋼板・架台）</text>'+
+    '<path class="flow" d="M34 104 L306 104" stroke="#0b8585" stroke-width="2.5" fill="none"/>'+
+    '<path class="flow" d="M34 100 L170 36 L306 100" stroke="#c27c00" stroke-width="2.5" fill="none"/>'+
+    '<text x="170" y="124" font-size="10.5" text-anchor="middle" fill="#1b2533">直接波（青緑）と反射波（橙）が重なる</text><text x="170" y="138" font-size="10" text-anchor="middle" fill="#c4372f">→ 場所により強め合い・打ち消し合い（マルチパス）</text></g>';
+  var G4='<g data-p="a" style="display:none"><rect x="156" y="40" width="28" height="102" fill="#c9cdd3" stroke="#5d6a7a"/><text x="170" y="34" font-size="10.5" text-anchor="middle" fill="#5d6a7a">コンクリート・水</text>'+
+    '<path class="flow" d="M34 104 L156 104" stroke="#0b8585" stroke-width="7" fill="none"/>'+
+    '<path class="flow" d="M184 104 L306 104" stroke="#0b8585" stroke-width="2" fill="none" opacity=".5"/>'+
+    '<text x="95" y="92" font-size="10.5" text-anchor="middle" fill="#0b8585">強い</text><text x="245" y="92" font-size="10.5" text-anchor="middle" fill="#0b8585">弱くなる</text>'+
+    '<text x="170" y="20" font-size="11.5" text-anchor="middle" fill="#0b8585" font-weight="700">物の中を通ると吸収されて弱まる（減衰）</text></g>';
+  el.innerHTML=seg('p',[['d','直進'],['f','回折'],['r','反射'],['a','減衰']],'d')+'<svg viewBox="0 0 340 180">'+ground+G1+G2+G3+G4+tx+rx+'</svg>';
+  bindSeg(el,'p',function(v){$$('[data-p]',el).forEach(function(g){g.style.display=g.dataset.p===v?'':'none'})});
+};
+
+/* 1-7 フレネルゾーン */
+W.fresnel=function(el){
+  el.innerHTML='<div class="small" style="font-weight:700;color:var(--navy);margin-bottom:4px">体験：アンテナの高さとフレネルゾーン（920MHz）</div>'+
+  '<svg viewBox="0 0 340 172"><rect x="0" y="150" width="340" height="22" fill="#eef1f5"/>'+
+  '<ellipse class="el" cx="170" fill="#e2f4f3" stroke="#0b8585" stroke-dasharray="4 3"/>'+
+  '<ellipse class="el6" cx="170" fill="none" stroke="#0b8585" stroke-width=".8" opacity=".6"/>'+
+  '<rect class="ob" x="150" width="40" fill="#9fb3cf" stroke="#14305c"/><text class="obt" x="170" font-size="9.5" text-anchor="middle" fill="#14305c">建屋・塔 8m</text>'+
+  '<line class="l1" x1="20" x2="20" y2="150" stroke="#14305c" stroke-width="3"/><line class="l2" x1="320" x2="320" y2="150" stroke="#14305c" stroke-width="3"/>'+
+  '<line class="los" x1="20" x2="320" stroke="#c4372f" stroke-width="1.2"/></svg>'+
+  '<div class="ctl"><label>距離</label><input class="d" type="range" min="0.1" max="3" step="0.1" value="1"><output class="od"></output></div>'+
+  '<div class="ctl"><label>アンテナ高</label><input class="h" type="range" min="2" max="24" step="1" value="6"><output class="oh"></output></div>'+
+  '<div class="readout"><div>中央の半径 r<b class="rr"></b></div><div>60%の半径<b class="r6"></b></div><div>障害物との余裕<b class="rc"></b></div></div><div class="res"></div>'+
+  '<p class="note">中央に高さ8mの障害物がある想定。送受信とも同じ高さのアンテナ。縦方向は1m＝4pxで表示（横は縮尺なし）。</p>';
+  var d=$('.d',el), h=$('.h',el), OB=8, PX=4, GY=150;
+  function upd(){
+    var dk=+d.value, hm=+h.value, r=8.66*Math.sqrt(dk/0.92), clr=hm-OB, y=GY-hm*PX;
+    $('.od',el).textContent=R(dk,1)+'km'; $('.oh',el).textContent=hm+'m';
+    $('.l1',el).setAttribute('y1',y); $('.l2',el).setAttribute('y1',y);
+    $('.los',el).setAttribute('y1',y); $('.los',el).setAttribute('y2',y);
+    var e=$('.el',el); e.setAttribute('cy',y); e.setAttribute('rx',150); e.setAttribute('ry',Math.max(1,r*PX));
+    var e6=$('.el6',el); e6.setAttribute('cy',y); e6.setAttribute('rx',150*0.85); e6.setAttribute('ry',Math.max(1,r*0.6*PX));
+    $('.ob',el).setAttribute('y',GY-OB*PX); $('.ob',el).setAttribute('height',OB*PX); $('.obt',el).setAttribute('y',GY-OB*PX-4);
+    $('.rr',el).textContent=R(r,1)+'m'; $('.r6',el).textContent=R(r*0.6,1)+'m'; $('.rc',el).textContent=R(clr,0)+'m';
+    var res=$('.res',el);
+    if(clr<=0){res.className='res ng';res.textContent='見通し線が障害物に遮られています（見通しなし）→ 大きな損失。アンテナを上げる必要あり';}
+    else if(clr<r*0.6){res.className='res mid';res.textContent='見通しはあるが、フレネルゾーンが障害物で欠けています → 損失が増える。さらに高さを確保したい';}
+    else{res.className='res ok';res.textContent='フレネルゾーンの60%以上を確保 → 見通し通信として良好な条件';}
+  }
+  d.addEventListener('input',upd); h.addEventListener('input',upd); upd();
+};
+
+/* 1-8 回線設計（リンクバジェット） */
+W.budget=function(el){
+  var SENS={g:[-105,'GFSK（計算例）'],l7:[-124.5,'LoRa SF7'],l12:[-137,'LoRa SF12']};
+  el.innerHTML='<div class="small" style="font-weight:700;color:var(--navy)">体験：届くかどうかの計算（回線設計）</div>'+
+  seg('m',[['g','GFSK例'],['l7','LoRa SF7'],['l12','LoRa SF12']],'g')+
+  '<svg viewBox="0 0 340 210"><g class="ax"></g><rect class="mg" x="120" width="40" rx="3"/>'+
+  '<line class="ltx" x1="110" x2="170" stroke="#14305c" stroke-width="3"/><text class="ttx" x="176" font-size="11" fill="#14305c" font-weight="700"></text>'+
+  '<line class="lrx" x1="110" x2="170" stroke="#0b8585" stroke-width="3"/><text class="trx" x="176" font-size="11" fill="#0b8585" font-weight="700"></text>'+
+  '<line class="lse" x1="110" x2="170" stroke="#c4372f" stroke-width="3" stroke-dasharray="5 3"/><text class="tse" x="176" font-size="11" fill="#c4372f" font-weight="700"></text>'+
+  '<path class="arr" stroke="#5d6a7a" fill="none" stroke-width="1.2"/><text class="tls" x="102" font-size="10" text-anchor="end" fill="#5d6a7a"></text></svg>'+
+  '<div class="ctl"><label>距離</label><input class="d" type="range" min="0.1" max="5" step="0.1" value="1"><output class="od"></output></div>'+
+  '<div class="ctl"><label>追加損失</label><input class="x" type="range" min="0" max="50" step="1" value="20"><output class="ox"></output></div>'+
+  '<div class="res"></div>'+
+  '<p class="note">仮定：送信出力13dBm（20mW）、アンテナ利得の合計0dBi、伝搬は自由空間の式＋「追加損失」。追加損失は障害物・地面・設置条件による分で、実際の値は現地で決まります（ここでは体験用の仮の値）。<br>受信感度は −174＋10log(BW)＋NF＋必要SNR で計算（NF6dB仮定。GFSKはBW200kHz・必要SNR10dB、LoRaはBW125kHz・Semtech社データシートの一般値）。</p>';
+  var m='g', d=$('.d',el), x=$('.x',el);
+  function y(v){return 10+(20-v)/165*190}
+  var ax='';[0,-40,-80,-120].forEach(function(v){ax+='<line x1="104" x2="110" y1="'+y(v)+'" y2="'+y(v)+'" stroke="#5d6a7a"/><text x="60" y="'+(y(v)+4)+'" font-size="10" fill="#5d6a7a">'+v+'dBm</text>'});
+  ax+='<line x1="110" x2="110" y1="'+y(20)+'" y2="'+y(-145)+'" stroke="#5d6a7a"/>';
+  $('.ax',el).innerHTML=ax;
+  function upd(){
+    var dk=+d.value, xl=+x.value, pl=20*lg(dk)+20*lg(920)+32.44, tx=13, rx=tx-pl-xl, se=SENS[m][0], mg=rx-se;
+    $('.od',el).textContent=R(dk,1)+'km'; $('.ox',el).textContent=xl+'dB';
+    function setL(c,t,v,s){$(c,el).setAttribute('y1',y(v));$(c,el).setAttribute('y2',y(v));var tt=$(t,el);tt.setAttribute('y',y(v)+4);tt.textContent=s;}
+    setL('.ltx','.ttx',tx,'送信 +13dBm');
+    setL('.lrx','.trx',rx,'受信 '+R(rx,1)+'dBm');
+    setL('.lse','.tse',se,'感度 '+se+'dBm（'+SENS[m][1]+'）');
+    var tY=$('.trx',el), sY=$('.tse',el);
+    if(Math.abs(y(rx)-y(se))<13){ if(rx>se){tY.setAttribute('y',y(rx)-3);sY.setAttribute('y',y(se)+13)} else {tY.setAttribute('y',y(rx)+13);sY.setAttribute('y',y(se)-3)} }
+    var mgE=$('.mg',el); mgE.setAttribute('y',Math.min(y(rx),y(se))); mgE.setAttribute('height',Math.abs(y(rx)-y(se)));
+    mgE.setAttribute('fill',mg>=10?'#bfe0c5':(mg>=0?'#ffe2a8':'#f6c5c0'));
+    $('.arr',el).setAttribute('d','M100 '+y(tx)+' V'+y(rx));
+    $('.tls',el).setAttribute('y',(y(tx)+y(rx))/2); $('.tls',el).textContent='損失 '+R(pl+xl,0)+'dB';
+    var r=$('.res',el);
+    if(mg>=10){r.className='res ok';r.textContent='マージン '+R(mg,1)+'dB：余裕あり（安定して通信できる見込み）';}
+    else if(mg>=0){r.className='res mid';r.textContent='マージン '+R(mg,1)+'dB：ぎりぎり。天候・人の動きで途切れる恐れ';}
+    else{r.className='res ng';r.textContent='マージン '+R(mg,1)+'dB：受信感度を下回り、通信できない';}
+  }
+  bindSeg(el,'m',function(v){m=v;upd()});
+  d.addEventListener('input',upd); x.addEventListener('input',upd); upd();
+};
+
+/* 2-1 アナログとデジタル */
+W.adnoise=function(el){
+  var rnd=rng(7), N=[]; for(var i=0;i<=160;i++) N.push(rnd()*2-1);
+  var bits=[1,0,1,1,0,1,0,0,1,1];
+  el.innerHTML=seg('t',[['a','アナログ通信'],['d','デジタル通信']],'a')+seg('n',[['0','ノイズなし'],['0.2','ノイズ小'],['0.45','ノイズ大']],'0.2')+
+  '<svg viewBox="0 0 340 196"><text x="8" y="14" font-size="11" fill="#14305c" font-weight="700">送信した信号</text><path class="s" fill="none" stroke="#14305c" stroke-width="2"/>'+
+  '<text x="8" y="98" font-size="11" fill="#0b8585" font-weight="700">受信した信号</text><path class="o" fill="none" stroke="#9fb3cf" stroke-width="1.5" stroke-dasharray="4 3"/><path class="r" fill="none" stroke="#0b8585" stroke-width="2"/>'+
+  '<line class="th" x1="20" x2="330" stroke="#c4372f" stroke-dasharray="5 4"/><text class="tht" x="330" text-anchor="end" font-size="9.5" fill="#c4372f">しきい値</text>'+
+  '<g class="dec" font-size="13" font-weight="800" text-anchor="middle"></g><text class="msg" x="170" y="192" font-size="11" text-anchor="middle" font-weight="700"></text></svg>';
+  var t='a', n=0.2;
+  function upd(){
+    var s=[],r=[],o=[],i,x,v;
+    for(i=0;i<=160;i++){
+      x=20+i*310/160;
+      if(t==='a'){v=Math.sin(i/160*Math.PI*2.2)*0.8;}
+      else{v=bits[Math.min(9,Math.floor(i/16))]?0.8:-0.8;}
+      s.push([x,48-v*28]); o.push([x,136-v*28]); r.push([x,136-(v+N[i]*n*1.6)*28]);
+    }
+    $('.s',el).setAttribute('d',pathFrom(s)); $('.r',el).setAttribute('d',pathFrom(r)); $('.o',el).setAttribute('d',pathFrom(o));
+    var dig=t==='d', th=$('.th',el), dec=$('.dec',el), msg=$('.msg',el);
+    th.style.display=dig?'':'none'; $('.tht',el).style.display=dig?'':'none'; th.setAttribute('y1',136); th.setAttribute('y2',136); $('.tht',el).setAttribute('y',132);
+    if(dig){
+      var h='';bits.forEach(function(b,k){h+='<text x="'+(20+k*31+15.5)+'" y="178" fill="#2d8640">'+b+'</text>'});dec.innerHTML=h;
+      msg.setAttribute('fill','#2d8640'); msg.textContent=n>0?'しきい値で0/1を判定 → 元のデータを完全に復元':'ノイズなし：そのまま復元';
+    }else{
+      dec.innerHTML='';
+      msg.setAttribute('fill',n>0?'#c4372f':'#2d8640'); msg.textContent=n>0?'ノイズが値そのものの誤差になり、取り除けない':'ノイズなし：元の形のまま';
+    }
+  }
+  bindSeg(el,'t',function(v){t=v;upd()}); bindSeg(el,'n',function(v){n=+v;upd()}); upd();
+};
+
+/* 2-2 ASK/FSK/PSK */
+W.mod=function(el){
+  var bits=[1,0,1,1,0,0,1,0], X=50, BW=35, SP=48;
+  el.innerHTML='<div class="small center">ビットをタップすると0/1が切り替わります</div><div class="bits" style="display:flex;gap:4px;justify-content:flex-end;margin:6px 0 4px;padding-right:2px"></div>'+
+  '<svg viewBox="0 0 340 250"><g class="rows"></g></svg>';
+  var bw=$('.bits',el);
+  function drawBits(){
+    bw.innerHTML='';
+    bits.forEach(function(b,i){var e=document.createElement('button');e.type='button';e.textContent=b;
+      e.style.cssText='width:'+(BW-3)+'px;height:30px;border-radius:8px;border:1.5px solid #14305c;font-weight:800;'+(b?'background:#14305c;color:#fff':'background:#fff;color:#14305c');
+      e.addEventListener('click',function(){bits[i]=bits[i]?0:1;drawBits();draw()});bw.appendChild(e)});
+  }
+  function draw(){
+    var rows=[['データ','#5d6a7a'],['ASK','#c27c00'],['FSK','#0b8585'],['PSK','#6a46c2']], h='';
+    rows.forEach(function(r,k){
+      var yc=30+k*60, p=[], ph=0;
+      for(var i=0;i<bits.length;i++){
+        for(var j=0;j<=SP;j++){
+          var tt=j/SP, x=X+(i+tt)*BW, b=bits[i], v;
+          if(k===0){v=b?0.8:-0.8;}
+          else if(k===1){v=(b?1:0.15)*Math.sin(2*Math.PI*3*tt);}
+          else if(k===2){v=Math.sin(ph); ph+=2*Math.PI*(b?4:2)/SP;}
+          else {v=Math.sin(2*Math.PI*3*tt+(b?0:Math.PI));}
+          p.push([x,yc-v*20]);
+        }
+      }
+      h+='<text x="4" y="'+(yc+4)+'" font-size="12" font-weight="800" fill="'+r[1]+'">'+r[0]+'</text>';
+      h+='<line x1="'+X+'" x2="'+(X+BW*8)+'" y1="'+yc+'" y2="'+yc+'" stroke="#eef1f5"/>';
+      h+='<path d="'+pathFrom(p)+'" fill="none" stroke="'+r[1]+'" stroke-width="'+(k?1.6:2.4)+'"/>';
+    });
+    for(var i=1;i<8;i++) h+='<line x1="'+(X+i*BW)+'" x2="'+(X+i*BW)+'" y1="6" y2="246" stroke="#dbe1e8" stroke-dasharray="2 3"/>';
+    h+='<text x="170" y="246" font-size="9.5" text-anchor="middle" fill="#5d6a7a" dy="0">ASK：大きさ／FSK：細かさ（周波数）／PSK：波の向き（位相）</text>';
+    $('.rows',el).innerHTML=h;
+  }
+  drawBits(); draw();
+};
+
+/* 2-3 GFSK */
+W.gfsk=function(el){
+  var bits=[1,0,1,1,0,1,0,0], SPB=40, X=50, BW=35;
+  el.innerHTML=seg('bt',[['0','FSK（フィルタなし）'],['1','BT=1.0'],['0.5','BT=0.5'],['0.3','BT=0.3']],'0.5')+
+  '<svg viewBox="0 0 340 300"><g class="g"></g></svg><div class="res mid small" style="font-weight:600"></div>';
+  function filt(bt){
+    var n=bits.length*SPB, x=[], y=[], i,k;
+    for(i=0;i<n;i++) x.push(bits[Math.floor(i/SPB)]?1:-1);
+    if(!bt) return x;
+    var sig=Math.sqrt(Math.log(2))/(2*Math.PI*bt)*SPB, K=Math.ceil(3*sig), w=[], s=0;
+    for(k=-K;k<=K;k++){var v=Math.exp(-k*k/(2*sig*sig));w.push(v);s+=v}
+    for(i=0;i<n;i++){var a=0;for(k=-K;k<=K;k++){var j=Math.min(n-1,Math.max(0,i+k));a+=x[j]*w[k+K]}y.push(a/s)}
+    return y;
+  }
+  function draw(bt){
+    var m=filt(bt), raw=filt(0), h='', p1=[],p0=[],p2=[],ph=0,i;
+    for(i=0;i<m.length;i++){
+      var x=X+i/SPB*BW;
+      p0.push([x,40-raw[i]*22]); p1.push([x,40-m[i]*22]);
+      p2.push([x,120-Math.sin(ph)*22]); ph+=2*Math.PI*(3+1.4*m[i])/SPB;
+    }
+    h+='<text x="4" y="14" font-size="11" font-weight="800" fill="#14305c">周波数の変化</text>';
+    h+='<text x="4" y="30" font-size="9" fill="#5d6a7a">高</text><text x="4" y="66" font-size="9" fill="#5d6a7a">低</text>';
+    h+='<path d="'+pathFrom(p0)+'" fill="none" stroke="#9fb3cf" stroke-width="1.5" stroke-dasharray="4 3"/>';
+    h+='<path d="'+pathFrom(p1)+'" fill="none" stroke="#0b8585" stroke-width="2.6"/>';
+    bits.forEach(function(b,k){h+='<text x="'+(X+k*BW+BW/2)+'" y="80" font-size="11" text-anchor="middle" fill="#5d6a7a" font-weight="700">'+b+'</text>'});
+    h+='<text x="4" y="98" font-size="11" font-weight="800" fill="#14305c">電波の波形</text>';
+    h+='<path d="'+pathFrom(p2)+'" fill="none" stroke="#14305c" stroke-width="1.4"/>';
+    // spectrum
+    var sy=262, sp=[], cx=170, wch=70, wid=bt?(16+30*bt):60, side=bt?0.02*bt:0.32;
+    for(var f=-150;f<=150;f+=2){
+      var a=Math.exp(-(f*f)/(2*wid*wid));
+      var sl=side*Math.abs(Math.sin(f/9))*Math.exp(-Math.abs(f)/120);
+      sp.push([cx+f,sy-(a*0.9+sl)*80]);
+    }
+    h+='<text x="4" y="164" font-size="11" font-weight="800" fill="#14305c">使う周波数の幅（スペクトルのイメージ）</text>';
+    h+='<rect x="'+(cx-wch)+'" y="172" width="'+(2*wch)+'" height="90" fill="#e6f3e8"/>';
+    h+='<text x="'+cx+'" y="186" font-size="9.5" text-anchor="middle" fill="#2d8640">割り当てられたチャネル幅</text>';
+    h+='<line x1="20" x2="320" y1="'+sy+'" y2="'+sy+'" stroke="#5d6a7a"/>';
+    h+='<path d="'+pathFrom(sp)+'" fill="#0b8585" fill-opacity=".18" stroke="#0b8585" stroke-width="2"/>';
+    h+='<text x="'+cx+'" y="282" font-size="10" text-anchor="middle" fill="#5d6a7a">周波数 →（形は説明用のイメージ）</text>';
+    $('.g',el).innerHTML=h;
+    var r=$('.res',el);
+    if(!bt){r.className='res ng small';r.textContent='FSK：周波数が急に跳ぶ → 余分な成分がチャネルの外へはみ出す';}
+    else if(bt>=1){r.className='res mid small';r.textContent='BT=1.0：少し滑らか。はみ出しは減るが、まだ幅は広め';}
+    else if(bt>=0.5){r.className='res ok small';r.textContent='BT=0.5：滑らかで幅が狭い。多くのGFSK機器で使われる程度の値';}
+    else {r.className='res mid small';r.textContent='BT=0.3：さらに狭いが、隣のビットと重なり（符号間干渉）判定が難しくなる';}
+  }
+  bindSeg(el,'bt',function(v){draw(+v)}); draw(0.5);
+};
+
+/* 2-4 チャープ */
+W.chirp=function(el){
+  el.innerHTML='<div class="small" style="font-weight:700;color:var(--navy)">シンボル（送りたい値）を選ぶ（説明用に4通りに簡略化）</div>'+
+  seg('s',[['p','プリアンブル'],['0','値 0'],['1','値 1'],['2','値 2'],['3','値 3']],'p')+
+  '<svg viewBox="0 0 340 280">'+
+  '<text x="4" y="14" font-size="11" font-weight="800" fill="#14305c">① 周波数の時間変化</text>'+
+  '<rect x="40" y="22" width="280" height="80" fill="#f6f8fb" stroke="#dbe1e8"/>'+
+  '<text x="36" y="28" font-size="9" text-anchor="end" fill="#5d6a7a">上端</text><text x="36" y="104" font-size="9" text-anchor="end" fill="#5d6a7a">下端</text>'+
+  '<text x="20" y="66" font-size="9" fill="#5d6a7a" transform="rotate(-90 20 66)" text-anchor="middle">帯域幅BW</text>'+
+  '<path class="ft" fill="none" stroke="#0b8585" stroke-width="3"/><circle class="dot" r="5" fill="#c4372f"/>'+
+  '<text x="180" y="116" font-size="9.5" text-anchor="middle" fill="#5d6a7a">時間 →（1シンボル）</text>'+
+  '<text x="4" y="136" font-size="11" font-weight="800" fill="#14305c">② 電波の波形（だんだん細かくなる）</text>'+
+  '<path class="wv" fill="none" stroke="#14305c" stroke-width="1.3"/>'+
+  '<text x="4" y="208" font-size="11" font-weight="800" fill="#14305c">③ 受信側：逆向きチャープを掛けると…</text>'+
+  '<rect x="40" y="216" width="280" height="44" fill="#f6f8fb" stroke="#dbe1e8"/><g class="dc"></g>'+
+  '<text class="dct" x="180" y="276" font-size="10" text-anchor="middle" fill="#2d8640" font-weight="700"></text></svg>';
+  var s='p';
+  function fr(tt,v){var o=v==='p'?0:(+v)/4;var q=o+tt;return q-Math.floor(q)}
+  function draw(){
+    var p=[],w=[],ph=0,N=400,i;
+    var segs=[], last=null;
+    for(i=0;i<=N;i++){var tt=i/N, f=fr(tt,s), x=40+tt*280, y=102-f*80;
+      if(last!==null && f<last-0.5){segs.push(p);p=[];}
+      p.push([x,y]); last=f;
+      w.push([x,170-Math.sin(ph)*24]); ph+=2*Math.PI*(4+f*14)/N;
+    }
+    segs.push(p);
+    var d='';segs.forEach(function(sg){d+=pathFrom(sg)});
+    $('.ft',el).setAttribute('d',d); $('.wv',el).setAttribute('d',pathFrom(w));
+    var lv=s==='p'?0:+s, h='';
+    for(var k=0;k<4;k++){var on=k===lv; h+='<rect x="'+(60+k*64)+'" y="'+(on?222:248)+'" width="44" height="'+(on?34:8)+'" rx="3" fill="'+(on?'#2d8640':'#c9d4e3')+'"/><text x="'+(82+k*64)+'" y="'+(on?244:246)+'" font-size="10" text-anchor="middle" fill="'+(on?'#fff':'#5d6a7a')+'">'+k+'</text>'}
+    $('.dc',el).innerHTML=h;
+    $('.dct',el).textContent=s==='p'?'プリアンブル＝開始位置0のチャープの繰り返し（同期用）':'一定の周波数に戻り、その位置（＝値 '+s+'）が1点に集まって読み取れる';
+  }
+  bindSeg(el,'s',function(v){s=v;draw()}); draw();
+  addAnim(el,function(t){var tt=RM?0.5:((t/2600)%1), f=fr(tt,s);var c=$('.dot',el);c.setAttribute('cx',40+tt*280);c.setAttribute('cy',102-f*80)});
+};
+
+/* 2-5 スペクトラム拡散 */
+W.ss=function(el){
+  var rnd=rng(11), nz=[]; for(var i=0;i<=150;i++) nz.push(rnd());
+  function noise(){var p=[];for(var i=0;i<=150;i++)p.push([20+i*2,150-(18+nz[i]*10)]);return 'M20 150 '+pathFrom(p).slice(1).replace(/^/,'L')+' L320 150 Z'}
+  el.innerHTML=seg('m',[['tx','送信時（拡散）'],['rx','受信後（逆拡散）']],'tx')+
+  '<svg viewBox="0 0 340 200"><line x1="20" y1="150" x2="320" y2="150" stroke="#5d6a7a"/>'+
+  '<text x="320" y="166" font-size="9.5" text-anchor="end" fill="#5d6a7a">周波数 →</text><text x="22" y="16" font-size="9.5" fill="#5d6a7a">電力 ↑</text>'+
+  '<path d="'+noise()+'" fill="#c9cdd3" opacity=".9"/><text x="300" y="114" font-size="10" text-anchor="end" fill="#5d6a7a">雑音（ノイズ）</text>'+
+  '<g class="gtx" style="transition:opacity .5s">'+
+    '<rect x="50" y="108" width="240" height="42" fill="#0b8585" opacity=".35"/><text x="170" y="100" font-size="11" text-anchor="middle" fill="#0b8585" font-weight="700">LoRa：広く薄く拡散 → 雑音より弱い</text>'+
+    '<path d="M92 150 L96 54 L100 150Z" fill="#6a46c2" opacity=".85"/><text x="104" y="60" font-size="10" fill="#6a46c2" font-weight="700">参考：GFSK（狭く鋭い。雑音より強い必要）</text>'+
+  '</g>'+
+  '<g class="grx" style="opacity:0;transition:opacity .5s">'+
+    '<path d="M164 150 L170 24 L176 150Z" fill="#0b8585"/><text x="182" y="34" font-size="11" fill="#0b8585" font-weight="700">信号だけが1点に集まる</text>'+
+    '<text x="182" y="50" font-size="10" fill="#0b8585">→ 雑音の上に浮かび上がる</text>'+
+    '<text x="170" y="186" font-size="10.5" text-anchor="middle" fill="#2d8640" font-weight="700">雑音は広がったままなので、信号との差（SNR）が大きくなる＝処理利得</text>'+
+  '</g></svg>';
+  bindSeg(el,'m',function(v){$('.gtx',el).style.opacity=v==='tx'?1:0;$('.grx',el).style.opacity=v==='rx'?1:0;});
+};
+
+/* 2-6 SFと帯域幅 */
+W.sf=function(el){
+  el.innerHTML='<div class="ctl"><label>SF</label><input class="sf" type="range" min="7" max="12" step="1" value="9"><output class="osf"></output></div>'+
+  seg('bw',[['125','BW 125kHz'],['250','250kHz'],['500','500kHz']],'125')+
+  '<svg viewBox="0 0 340 120"><text x="4" y="12" font-size="10.5" fill="#14305c" font-weight="700">同じ時間内のチャープ（SFが大きいほど1つが長い）</text><rect x="10" y="20" width="320" height="60" fill="#f6f8fb" stroke="#dbe1e8"/><path class="saw" fill="none" stroke="#0b8585" stroke-width="1.6"/>'+
+  '<g class="bars"></g></svg>'+
+  '<div class="readout"><div>チップ数 2^SF<b class="r1"></b></div><div>シンボル時間<b class="r2"></b></div><div>ビットレート<b class="r3"></b></div><div>必要SNR<b class="r4"></b></div><div>受信感度の目安<b class="r5"></b></div><div>20バイト送信時間<b class="r6"></b></div></div>'+
+  '<p class="note">CR＝4/5、プリアンブル8シンボル、ヘッダー・CRCあり（Semtech社の計算式）。感度はNF6dBと仮定した計算例。日本の920MHz帯では125kHzの使用が一般的です。</p>';
+  var bw=125;
+  var SNR={7:-7.5,8:-10,9:-12.5,10:-15,11:-17.5,12:-20};
+  function upd(){
+    var sf=+$('.sf',el).value, B=bw*1000, Ts=Math.pow(2,sf)/B, Rb=sf*(B/Math.pow(2,sf))*0.8;
+    var DE=Ts>0.016?1:0, PL=20, CR=1;
+    var nP=8+Math.max(Math.ceil((8*PL-4*sf+28+16)/(4*(sf-2*DE)))*(CR+4),0);
+    var toa=(8+4.25+nP)*Ts, sens=-174+10*lg(B)+6+SNR[sf];
+    $('.osf',el).textContent='SF'+sf;
+    $('.r1',el).textContent=Math.pow(2,sf); $('.r2',el).textContent=R(Ts*1000,Ts<0.01?2:1)+'ms';
+    $('.r3',el).textContent=Rb>=1000?R(Rb/1000,2)+'kbps':R(Rb,0)+'bps';
+    $('.r4',el).textContent=SNR[sf]+'dB'; $('.r5',el).textContent=R(sens,1)+'dBm';
+    $('.r6',el).textContent=toa>=1?R(toa,2)+'s':R(toa*1000,0)+'ms';
+    var n=Math.pow(2,12-sf), p='';
+    for(var i=0;i<n;i++){var x0=10+i*320/n, x1=10+(i+1)*320/n;p+='M'+R(x0)+' 78 L'+R(x1)+' 22 ';}
+    $('.saw',el).setAttribute('d',p);
+    var sr=(SNR[7]-SNR[sf])/12.5, tr=lg(toa/0.03)/lg(2.2/0.03);
+    tr=Math.max(0.03,Math.min(1,tr));
+    $('.bars',el).innerHTML='<text x="10" y="98" font-size="10" fill="#2d8640">届きやすさ</text><rect x="70" y="89" width="'+R(30+230*sr)+'" height="10" rx="3" fill="#2d8640"/>'+
+      '<text x="10" y="114" font-size="10" fill="#c4372f">送信時間</text><rect x="70" y="105" width="'+R(260*tr)+'" height="10" rx="3" fill="#c4372f"/>';
+  }
+  $('.sf',el).addEventListener('input',upd); bindSeg(el,'bw',function(v){bw=+v;upd()}); upd();
+};
+
+/* 3-1 機器 */
+var ICON={
+ sensor:'<circle cx="20" cy="14" r="7" fill="#2d8640"/><rect x="17" y="20" width="6" height="16" rx="2" fill="#2d8640"/>',
+ child:'<rect x="8" y="16" width="24" height="18" rx="3" fill="#0b8585"/><line x1="26" y1="16" x2="26" y2="4" stroke="#0b8585" stroke-width="3"/><path d="M30 6 a6 6 0 0 1 0 8" stroke="#0b8585" fill="none" stroke-width="2"/>',
+ parent:'<rect x="6" y="18" width="28" height="16" rx="3" fill="#14305c"/><line x1="12" y1="18" x2="12" y2="4" stroke="#14305c" stroke-width="3"/><line x1="28" y1="18" x2="28" y2="4" stroke="#14305c" stroke-width="3"/>',
+ gw:'<rect x="4" y="12" width="32" height="18" rx="4" fill="#14305c"/><path d="M10 21 h8 l-3 -3 M30 21 h-8 l3 3" stroke="#fff" fill="none" stroke-width="2"/>',
+ plc:'<rect x="6" y="6" width="28" height="28" rx="3" fill="#21467f"/><g fill="#7fe0d8"><rect x="10" y="10" width="4" height="4"/><rect x="18" y="10" width="4" height="4"/><rect x="26" y="10" width="4" height="4"/></g><rect x="10" y="20" width="20" height="10" fill="#fff"/>',
+ logger:'<rect x="6" y="6" width="28" height="28" rx="3" fill="#2d8640"/><path d="M10 26 L16 18 L22 22 L30 12" stroke="#fff" fill="none" stroke-width="2.5"/>',
+ lte:'<rect x="8" y="18" width="24" height="16" rx="3" fill="#c27c00"/><text x="20" y="30" font-size="8" text-anchor="middle" fill="#fff" font-weight="700">LTE</text><line x1="14" y1="18" x2="10" y2="6" stroke="#c27c00" stroke-width="3"/>',
+ lan:'<rect x="4" y="14" width="32" height="14" rx="3" fill="#6a46c2"/><g fill="#fff"><rect x="8" y="18" width="4" height="5"/><rect x="15" y="18" width="4" height="5"/><rect x="22" y="18" width="4" height="5"/><rect x="29" y="18" width="4" height="5"/></g>',
+ wifi:'<path d="M6 16 a20 20 0 0 1 28 0 M11 21 a13 13 0 0 1 18 0 M16 26 a6 6 0 0 1 8 0" stroke="#6a46c2" fill="none" stroke-width="3" stroke-linecap="round"/><circle cx="20" cy="31" r="2.5" fill="#6a46c2"/>',
+ server:'<rect x="8" y="4" width="24" height="9" rx="2" fill="#21467f"/><rect x="8" y="15" width="24" height="9" rx="2" fill="#21467f"/><rect x="8" y="26" width="24" height="9" rx="2" fill="#21467f"/>',
+ pc:'<rect x="4" y="6" width="22" height="16" rx="2" fill="#14305c"/><rect x="10" y="24" width="10" height="3" fill="#14305c"/><rect x="28" y="10" width="9" height="18" rx="2" fill="#6a46c2"/>'
+};
+W.devices=function(el){
+  var h='<div class="dgrid">';
+  DEV.forEach(function(d,i){h+='<button type="button" data-i="'+i+'"'+(i===1?' class="on"':'')+'><svg viewBox="0 0 40 40">'+ICON[d[0]]+'</svg>'+d[1]+'</button>'});
+  el.innerHTML=h+'</div><div class="dinfo"></div>';
+  function show(i){var d=DEV[i];$('.dinfo',el).innerHTML='<h4>'+d[1]+'<span class="chip" style="margin-left:8px">'+d[3]+'</span></h4><div>'+d[2]+'</div><div class="note" style="margin-top:6px">例：'+d[4]+'</div>';}
+  el.addEventListener('click',function(e){var b=e.target.closest('.dgrid button');if(!b)return;$$('.dgrid button',el).forEach(function(x){x.classList.toggle('on',x===b)});show(+b.dataset.i)});
+  show(1);
+};
+
+/* 3-2 通信経路 */
+W.route=function(el){
+  var CFG={
+   a:{n:[['センサー','Pt100＋変換器','#2d8640'],['無線子機','A/D変換・無線送信','#0b8585'],['無線親機・ゲートウェイ','受信・LAN用に変換','#14305c'],['PC・スマホ','ブラウザで表示','#6a46c2']],
+      l:[['アナログ配線','4〜20mA（電流）','#2d8640',0],['920MHz無線','LoRa等（電波）','#0b8585',1],['LAN（Ethernet）','TCP/IP・HTTP','#6a46c2',0]],
+      d:['電流 12.00mA（＝50.0℃）','無線パケット［子機ID:01｜CH1=50.0℃｜CRC］','HTTPでWeb画面へ「温水温度 50.0℃」','画面に 50.0℃ と表示']},
+   b:{n:[['センサー','Pt100＋変換器','#2d8640'],['無線子機','A/D変換・無線送信','#0b8585'],['無線親機','受信・データ保持','#14305c'],['データロガー','記録・帳票・Web','#2d8640'],['工場LAN','HUB・ルーター','#6a46c2'],['PC・スマホ','ブラウザで表示','#6a46c2']],
+      l:[['アナログ配線','4〜20mA','#2d8640',0],['920MHz無線','LoRa等（電波）','#0b8585',1],['Modbus','RS‑485 または Modbus/TCP ※','#21467f',0],['Ethernet','TCP/IP','#6a46c2',0],['LAN','HTTP・FTP等','#6a46c2',0]],
+      d:['電流 12.00mA（＝50.0℃）','無線パケット［子機ID:01｜CH1=50.0℃｜CRC］','Modbusレジスタ 40001 = 500（×0.1℃）','ロガーがSDカードに記録「2026/12/02 10:00 50.0℃」','TCP/IPパケット（宛先 192.168.1.20）','画面・帳票に 50.0℃ と表示']}
+  };
+  el.innerHTML=seg('c',[['a','基本構成'],['b','データ収集構成']],'a')+'<svg class="rs" viewBox="0 0 340 400"></svg>'+
+   '<button type="button" class="qnext play" style="margin-top:4px">▶ データの動きを再生</button><div class="res mid small st" style="font-weight:600;min-height:44px"></div>'+
+   '<p class="note">※親機⇔ロガー間の方式・可否は機種の組み合わせごとに要確認。</p>';
+  var c='a', svg=$('.rs',el), pk, running=false, t0=0, NH=46, GAP=72;
+  function build(){
+    var C=CFG[c], H=20+C.n.length*GAP, h='';
+    svg.setAttribute('viewBox','0 0 340 '+H);
+    C.l.forEach(function(l,i){
+      var y1=20+i*GAP+NH, y2=20+(i+1)*GAP;
+      h+='<line x1="86" x2="86" y1="'+y1+'" y2="'+y2+'" stroke="'+l[2]+'" stroke-width="'+(l[3]?3:4)+'"'+(l[3]?' class="flow"':'')+'/>';
+      if(l[3]) h+='<path d="M74 '+((y1+y2)/2-6)+' q6 -6 12 0 t12 0" stroke="#0b8585" fill="none" stroke-width="1.5"/>';
+      h+='<text x="176" y="'+((y1+y2)/2-2)+'" font-size="11.5" font-weight="800" fill="'+l[2]+'">'+l[0]+'</text><text x="176" y="'+((y1+y2)/2+12)+'" font-size="10" fill="#5d6a7a">'+l[1]+'</text>';
+    });
+    C.n.forEach(function(n,i){var y=20+i*GAP;
+      h+='<rect x="12" y="'+y+'" width="148" height="'+NH+'" rx="10" fill="#fff" stroke="'+n[2]+'" stroke-width="2"/>';
+      h+='<text x="86" y="'+(y+20)+'" font-size="12.5" text-anchor="middle" font-weight="800" fill="'+n[2]+'">'+n[0]+'</text><text x="86" y="'+(y+36)+'" font-size="10" text-anchor="middle" fill="#5d6a7a">'+n[1]+'</text>';
+    });
+    h+='<circle class="pk" cx="86" cy="0" r="8" fill="#c4372f" stroke="#fff" stroke-width="2" style="display:none"/>';
+    svg.innerHTML=h; pk=$('.pk',svg);
+    $('.st',el).textContent='▶を押すと、温度データ（50.0℃）が各区間で形を変えながら進みます';
+  }
+  bindSeg(el,'c',function(v){c=v;running=false;build()}); build();
+  $('.play',el).addEventListener('click',function(){running=true;t0=performance.now();pk.style.display='';});
+  addAnim(el,function(t){
+    if(!running) return;
+    var C=CFG[c], seg=1800, n=C.n.length, tt=(t-t0)/seg, i=Math.floor(tt), f=tt-i;
+    if(i>=n-1){pk.setAttribute('cy',20+(n-1)*GAP+NH/2);$('.st',el).textContent='到着：'+C.d[n-1];running=false;return;}
+    var ya=20+i*GAP+NH/2, yb=20+(i+1)*GAP+NH/2, e=f<0.25?0:Math.min(1,(f-0.25)/0.75);
+    pk.setAttribute('cy',ya+(yb-ya)*e);
+    $('.st',el).textContent=(f<0.25?'【'+C.n[i][0]+'】':'【'+C.l[i][0]+'】')+C.d[i];
+  });
+};
+
+/* 3-4 IP */
+W.ip=function(el){
+  el.innerHTML='<div class="small" style="font-weight:700;color:var(--navy)">体験：PCのIPアドレスを変えて、親機と通信できるか確かめよう</div>'+
+  '<svg viewBox="0 0 340 130"><rect x="10" y="20" width="140" height="70" rx="10" fill="#14305c"/><text x="80" y="42" font-size="12" text-anchor="middle" fill="#fff" font-weight="700">親機（固定）</text><text x="80" y="62" font-size="12" text-anchor="middle" fill="#7fe0d8" font-family="Menlo,monospace">192.168.1.100</text><text x="80" y="80" font-size="10" text-anchor="middle" fill="#c9d7ea">255.255.255.0（/24）</text>'+
+  '<rect x="190" y="20" width="140" height="70" rx="10" fill="#fff" stroke="#6a46c2" stroke-width="2"/><text x="260" y="42" font-size="12" text-anchor="middle" fill="#6a46c2" font-weight="700">PC</text><text class="pip" x="260" y="62" font-size="12" text-anchor="middle" fill="#6a46c2" font-family="Menlo,monospace"></text><text class="pm" x="260" y="80" font-size="10" text-anchor="middle" fill="#5d6a7a"></text>'+
+  '<line class="ln" x1="150" y1="55" x2="190" y2="55" stroke-width="4"/><text class="mk" x="170" y="112" font-size="22" text-anchor="middle" font-weight="800"></text></svg>'+
+  '<div class="small">PCのIP 3番目の数字</div>'+seg('o3',[['1','1'],['2','2']],'1')+
+  '<div class="small">PCのIP 4番目の数字</div>'+seg('o4',[['20','20'],['100','100'],['255','255']],'20')+
+  '<div class="small">PCのサブネットマスク</div>'+seg('m',[['24','255.255.255.0'],['16','255.255.0.0']],'24')+
+  '<div class="res"></div>';
+  var o3=1,o4=20,m=24;
+  function upd(){
+    $('.pip',el).textContent='192.168.'+o3+'.'+o4; $('.pm',el).textContent=(m===24?'255.255.255.0（/24）':'255.255.0.0（/16）');
+    var ok=false,msg='',cls='ng';
+    if(o3===1&&o4===100){msg='IPアドレスが親機と重複しています。同じ番号を2台に付けると通信が不安定・不能になります。';}
+    else if(o4===255&&m===24){msg='192.168.1.255は/24のネットワークの「ブロードキャストアドレス」（全員宛て）で、機器には付けられません。';}
+    else if(m!==24){msg='サブネットマスクが親機と不一致。PCは同じネットワークと思っても、親機側は別ネットワークと判断し返信できないことがあります。同じネットワークの機器はマスクをそろえるのが原則です。';cls='mid';}
+    else if(o3!==1){msg='ネットワーク部が違います（192.168.1 と 192.168.'+o3+'）。直接は通信できず、ルーター（デフォルトゲートウェイ）経由の設定が必要です。';}
+    else{ok=true;cls='ok';msg='同じネットワーク（192.168.1）で番号も重複なし → 通信できます。ブラウザで http://192.168.1.100 を開けば親機の画面へ。';}
+    var r=$('.res',el); r.className='res '+cls; r.textContent=msg;
+    $('.ln',el).setAttribute('stroke',ok?'#2d8640':(cls==='mid'?'#c27c00':'#c4372f')); $('.ln',el).setAttribute('stroke-dasharray',ok?'':'5 4');
+    var mk=$('.mk',el); mk.textContent=ok?'○':(cls==='mid'?'△':'×'); mk.setAttribute('fill',ok?'#2d8640':(cls==='mid'?'#c27c00':'#c4372f'));
+  }
+  bindSeg(el,'o3',function(v){o3=+v;upd()}); bindSeg(el,'o4',function(v){o4=+v;upd()}); bindSeg(el,'m',function(v){m=+v;upd()}); upd();
+};
+
+/* 4-1 電流ループ */
+W.loop=function(el){
+  el.innerHTML='<svg viewBox="0 0 340 200">'+
+  '<path class="wire" d="M70 50 H270 V150 H70 Z" fill="none" stroke="#2d8640" stroke-width="3"/>'+
+  '<path class="fl" d="M70 50 H270 V150 H70 Z" fill="none" stroke="#7fe0b0" stroke-width="3" stroke-dasharray="6 10"/>'+
+  '<rect x="30" y="30" width="80" height="40" rx="6" fill="#2d8640"/><text x="70" y="47" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">変換器</text><text x="70" y="61" font-size="9" text-anchor="middle" fill="#e6f3e8">Pt100→電流</text>'+
+  '<circle cx="18" cy="50" r="9" fill="#c4372f"/><text x="18" y="80" font-size="9" text-anchor="middle" fill="#c4372f">温度</text>'+
+  '<rect x="230" y="30" width="80" height="40" rx="6" fill="#c27c00"/><text x="270" y="47" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">電源 DC24V</text><text x="270" y="61" font-size="9" text-anchor="middle" fill="#fff">ループ電源</text>'+
+  '<rect x="220" y="130" width="100" height="40" rx="6" fill="#0b8585"/><text x="270" y="147" font-size="11" text-anchor="middle" fill="#fff" font-weight="700">無線子機の入力</text><text x="270" y="161" font-size="9" text-anchor="middle" fill="#e2f4f3">250Ωで電圧に（例）</text>'+
+  '<g class="brk" style="display:none"><rect x="130" y="140" width="30" height="20" fill="#fff"/><text x="145" y="138" font-size="18" text-anchor="middle" fill="#c4372f">✂</text></g>'+
+  '<text class="cur" x="145" y="110" font-size="26" text-anchor="middle" font-weight="800" fill="#14305c"></text>'+
+  '<text x="145" y="130" font-size="10" text-anchor="middle" fill="#5d6a7a">ループのどこで測っても同じ電流</text></svg>'+
+  '<div class="ctl"><label>温度</label><input type="range" min="0" max="100" step="1" value="50"><output></output></div>'+
+  '<div class="readout"><div>電流<b class="r1"></b></div><div>250Ωの電圧<b class="r2"></b></div><div>子機の判定<b class="r3"></b></div></div>'+
+  '<button type="button" class="qnext brkb" style="background:#c4372f">断線を起こす</button>'+
+  '<p class="note">レンジ0〜100℃の変換器の例。2線式では、電源・変換器・受信器が1つの輪（ループ）でつながります。</p>';
+  var inp=$('input',el), broken=false, fl=$('.fl',el), off=0, I=12;
+  function upd(){
+    var v=+inp.value; I=broken?0:4+16*v/100;
+    $('output',el).textContent=v+'℃'; $('.cur',el).textContent=R(I,2)+' mA';
+    $('.r1',el).textContent=R(I,2)+'mA'; $('.r2',el).textContent=R(I*0.25,2)+'V';
+    $('.r3',el).textContent=broken?'断線異常':(R(v,0)+'℃');
+    $('.r3',el).style.color=broken?'#c4372f':'';
+    $('.brk',el).style.display=broken?'':'none'; fl.style.display=broken?'none':'';
+    $('.wire',el).setAttribute('stroke',broken?'#c4372f':'#2d8640');
+    $('.brkb',el).textContent=broken?'配線を直す':'断線を起こす';
+  }
+  inp.addEventListener('input',upd); $('.brkb',el).addEventListener('click',function(){broken=!broken;upd()}); upd();
+  var last=0; addAnim(el,function(t){var dt=last?(t-last):0; last=t; if(RM||broken) return; off-=dt*I*0.006; fl.setAttribute('stroke-dashoffset',R(off,1));});
+};
+
+/* 4-4 A/D変換 */
+W.adc=function(el){
+  el.innerHTML=seg('b',[['2','2bit'],['3','3bit'],['4','4bit'],['8','8bit'],['12','12bit']],'3')+
+  '<svg viewBox="0 0 340 170"><rect x="30" y="10" width="300" height="130" fill="#f6f8fb" stroke="#dbe1e8"/><g class="gl"></g>'+
+  '<path class="an" fill="none" stroke="#9fb3cf" stroke-width="2.5"/><path class="q" fill="none" stroke="#14305c" stroke-width="2"/>'+
+  '<text x="30" y="158" font-size="10" fill="#5d6a7a">時間 →</text><text x="330" y="158" font-size="10" text-anchor="end"><tspan fill="#9fb3cf" font-weight="700">― アナログ</tspan>  <tspan fill="#14305c" font-weight="700">― デジタル値</tspan></text></svg>'+
+  '<div class="readout"><div>段数 2^n<b class="r1"></b></div><div>1段の幅（16mA）<b class="r2"></b></div><div>0〜100℃なら<b class="r3"></b></div></div>'+
+  '<p class="note">測定範囲（4〜20mAの16mA分）を全部使えると仮定した理論値。実際の分解能・精度は機器仕様で確認。</p>';
+  function f(x){return 0.5+0.38*Math.sin(x*2*Math.PI*1.1)+0.08*Math.sin(x*2*Math.PI*3.3)}
+  function draw(n){
+    var L=Math.pow(2,n), a=[], q=[], N=300, i;
+    for(i=0;i<=N;i++){var x=i/N; a.push([30+x*300,140-f(x)*130]);}
+    var S=Math.min(L>64?150:40,150);
+    for(i=0;i<S;i++){var x0=i/S,x1=(i+1)/S,v=Math.min(L-1,Math.floor(f(x0)*L))/(L-1);var y=140-v*130;q.push([30+x0*300,y]);q.push([30+x1*300,y]);}
+    $('.an',el).setAttribute('d',pathFrom(a)); $('.q',el).setAttribute('d',pathFrom(q));
+    var gl=''; if(L<=16){for(i=0;i<L;i++){var yy=140-i/(L-1)*130;gl+='<line x1="30" x2="330" y1="'+yy+'" y2="'+yy+'" stroke="#dbe1e8"/><text x="26" y="'+(yy+3)+'" font-size="8.5" text-anchor="end" fill="#5d6a7a">'+i+'</text>'}}
+    else gl='<text x="180" y="30" font-size="10.5" text-anchor="middle" fill="#2d8640" font-weight="700">段が細かすぎて、ほぼ元の波形と重なる</text>';
+    $('.gl',el).innerHTML=gl;
+    $('.r1',el).textContent=L.toLocaleString();
+    var st=16/L; $('.r2',el).textContent=st>=0.1?R(st,2)+'mA':R(st*1000,2)+'µA';
+    var tc=100/L; $('.r3',el).textContent=R(tc,tc<0.1?3:1)+'℃/段';
+  }
+  bindSeg(el,'b',function(v){draw(+v)}); draw(3);
+};
+
+/* 4-6 タイムライン */
+W.timeline=function(el){
+  var T=360, X0=60, X1=330;
+  el.innerHTML='<div class="small">送信周期</div>'+seg('tp',[['10','10秒'],['60','60秒'],['120','120秒']],'60')+
+  '<div class="small">PC表示の更新周期</div>'+seg('pp',[['5','5秒'],['30','30秒'],['60','60秒']],'30')+
+  '<label class="small" style="display:flex;gap:8px;align-items:center;margin:4px 0"><input type="checkbox" class="lost" style="width:20px;height:20px"> 通信が1回途切れた場合を再現</label>'+
+  '<svg viewBox="0 0 340 250"><g class="g"></g><line class="cur" y1="8" y2="214" stroke="#c4372f" stroke-width="1.2"/></svg>'+
+  '<div class="readout"><div>実際の温度<b class="v1"></b></div><div>PCの表示<b class="v2"></b></div><div>表示の遅れ<b class="v3"></b></div></div>'+
+  '<div class="res small" style="font-weight:600"></div>'+
+  '<p class="note">測定周期は1秒（固定）。子機は「送信時点の最新の測定値」を送る、と仮定しています（平均値・最大値を送る機種もある）。</p>';
+  var tp=60, pp=30, lost=false;
+  function temp(t){var v=30+t/T*2; if(t>=98&&t<=112) v+=4*Math.sin((t-98)/14*Math.PI); return v}
+  function xp(t){return X0+t/T*(X1-X0)}
+  function yv(v){return 82-(v-29)/8*70}
+  var sends=[], recv=[], disp=[];
+  function compute(){
+    sends=[];recv=[];disp=[];
+    for(var s=5;s<=T;s+=tp) sends.push(s);
+    sends.forEach(function(s,i){var ok=!(lost&&i===2);recv.push({t:s+1,v:temp(s),ok:ok});});
+    var shown=null, shownT=null;
+    for(var p=0;p<=T;p+=pp){var latest=null;recv.forEach(function(r){if(r.ok&&r.t<=p) latest=r});if(latest){shown=latest.v;shownT=latest.t-1;} disp.push({t:p,v:shown,src:shownT});}
+  }
+  function displayed(t){var d=null;disp.forEach(function(x){if(x.t<=t) d=x});return d}
+  function draw(){
+    compute();
+    var h='', p=[], i;
+    for(i=0;i<=T;i+=2) p.push([xp(i),yv(temp(i))]);
+    h+='<text x="4" y="20" font-size="10" fill="#14305c" font-weight="700">温度</text><text x="4" y="34" font-size="8.5" fill="#5d6a7a">灰：実際</text><text x="4" y="46" font-size="8.5" fill="#14305c">紺：PC表示</text>';
+    h+='<rect x="'+X0+'" y="8" width="'+(X1-X0)+'" height="82" fill="#f6f8fb"/>';
+    h+='<path d="'+pathFrom(p)+'" fill="none" stroke="#9fb3cf" stroke-width="2.5"/>';
+    var sp=[], prev=null;
+    disp.forEach(function(d,k){ if(d.v===null) return; var x=xp(d.t), y=yv(d.v); if(prev!==null){sp.push([x,prev])} sp.push([x,y]); prev=y; });
+    if(prev!==null) sp.push([xp(T),prev]);
+    if(sp.length) h+='<path d="'+pathFrom(sp)+'" fill="none" stroke="#14305c" stroke-width="2.2"/>';
+    var lanes=[['測定',112,'#2d8640'],['送信',140,'#0b8585'],['親機受信',168,'#21467f'],['PC更新',196,'#6a46c2']];
+    lanes.forEach(function(l){h+='<text x="4" y="'+(l[1]+4)+'" font-size="10" fill="'+l[2]+'" font-weight="700">'+l[0]+'</text><line x1="'+X0+'" x2="'+X1+'" y1="'+l[1]+'" y2="'+l[1]+'" stroke="#eef1f5" stroke-width="10"/>'});
+    var tk='';for(i=0;i<=T;i+=1){tk+='M'+R(xp(i),1)+' 106 v12 '} h+='<path d="'+tk+'" stroke="#2d8640" stroke-width=".5" opacity=".7"/>';
+    sends.forEach(function(s){h+='<path d="M'+xp(s)+' 133 l5 7 l-5 7 l-5 -7z" fill="#0b8585"/>'});
+    recv.forEach(function(r){var x=xp(r.t); if(r.ok) h+='<circle cx="'+x+'" cy="168" r="4.5" fill="#21467f"/>'; else h+='<text x="'+x+'" y="173" font-size="14" text-anchor="middle" fill="#c4372f" font-weight="800">×</text>';});
+    disp.forEach(function(d){h+='<rect x="'+(xp(d.t)-1.2)+'" y="189" width="2.4" height="14" fill="#6a46c2"/>'});
+    [0,60,120,180,240,300,360].forEach(function(s){h+='<text x="'+xp(s)+'" y="226" font-size="9" text-anchor="middle" fill="#5d6a7a">'+s+'s</text>'});
+    h+='<text x="'+xp(105)+'" y="18" font-size="9" text-anchor="middle" fill="#c4372f">一時的な上昇</text>';
+    h+='<text x="170" y="244" font-size="9.5" text-anchor="middle" fill="#5d6a7a">◆送信　●受信　×受信失敗　|PC更新</text>';
+    $('.g',el).innerHTML=h;
+    var maxD=-1e9; disp.forEach(function(d){if(d.v!==null&&d.v>maxD)maxD=d.v});
+    var r=$('.res',el), peak=temp(105);
+    if(maxD>=peak-0.8){r.className='res ok small';r.textContent='一時的な上昇（最大 '+R(peak,1)+'℃）はPCにほぼ表示されました（送信周期が短いため）。そのぶん送信回数が多く、電池・電波の負担は増えます。';}
+    else{r.className='res ng small';r.textContent='一時的な上昇（最大 '+R(peak,1)+'℃）は、送信のタイミングと重ならずPCには表示されません（PCの最大表示 '+R(maxD,1)+'℃）。';}
+  }
+  bindSeg(el,'tp',function(v){tp=+v;draw()}); bindSeg(el,'pp',function(v){pp=+v;draw()});
+  $('.lost',el).addEventListener('change',function(e){lost=e.target.checked;draw()}); draw();
+  addAnim(el,function(t){
+    var tt=RM?200:((t/1000*24)%T), c=$('.cur',el); c.setAttribute('x1',xp(tt)); c.setAttribute('x2',xp(tt));
+    var d=displayed(tt);
+    $('.v1',el).textContent=R(temp(tt),1)+'℃'; $('.v2',el).textContent=d&&d.v!==null?R(d.v,1)+'℃':'―';
+    $('.v3',el).textContent=d&&d.src!==null?R(tt-d.src,0)+'秒前の値':'―';
+  });
+};
+
+/* 4-7 センサー */
+var SEN=[
+ ['temp','温度',
+  '<svg viewBox="0 0 340 130"><text x="85" y="14" font-size="11" text-anchor="middle" font-weight="800" fill="#14305c">測温抵抗体（Pt100）</text><rect x="40" y="26" width="90" height="16" rx="8" fill="#c9d4e3" stroke="#14305c"/><path d="M50 34 h8 l3 -5 l4 10 l4 -10 l4 10 l4 -10 l4 10 l3 -5 h18" stroke="#c4372f" fill="none" stroke-width="1.6"/><text x="85" y="60" font-size="10" text-anchor="middle">温度↑ → 白金の抵抗↑</text><text x="85" y="76" font-size="10" text-anchor="middle" fill="#5d6a7a">0℃で100Ω（約0.39Ω/℃）</text><text x="85" y="96" font-size="10" text-anchor="middle" fill="#2d8640">3線式で導線の抵抗を補正</text>'+
+  '<text x="255" y="14" font-size="11" text-anchor="middle" font-weight="800" fill="#14305c">熱電対</text><path d="M200 60 L250 30 L300 60" stroke="#c27c00" stroke-width="3" fill="none"/><path d="M200 66 L250 36 L300 66" stroke="#6a46c2" stroke-width="3" fill="none"/><circle cx="250" cy="33" r="5" fill="#c4372f"/><text x="250" y="22" font-size="9" text-anchor="middle" fill="#c4372f">測温接点</text><text x="255" y="86" font-size="10" text-anchor="middle">2種類の金属の温度差で</text><text x="255" y="100" font-size="10" text-anchor="middle">微小電圧（mV）が出る</text><text x="255" y="118" font-size="10" text-anchor="middle" fill="#5d6a7a">冷接点補償・補償導線が必要</text></svg>',
+  '測温抵抗体：白金の電気抵抗が温度で変わる。熱電対：異なる金属の接点の温度差で起電力が生じる（ゼーベック効果）。冷却水（0〜60℃程度）の測定には、精度の良い測温抵抗体（Pt100）が多く使われる。',
+  'Pt100は抵抗値、熱電対はmVの電圧。いずれも温度変換器で4〜20mAなどに変換するのが一般的。',
+  '変換器の4〜20mA出力を、子機のアナログ入力（電流）へ。子機が測温抵抗体・熱電対を直接入力できる機種なら変換器なしで接続できる（機種ごとに要確認）。',
+  '配管には保護管（ウェル）を介して挿入。外気温度は日射よけの中に。'],
+ ['vib','振動',
+  '<svg viewBox="0 0 340 130"><rect x="40" y="70" width="80" height="40" fill="#9fb3cf" stroke="#14305c"/><text x="80" y="94" font-size="10" text-anchor="middle">軸受部</text><rect x="60" y="40" width="40" height="30" rx="4" fill="#c27c00"/><text x="80" y="59" font-size="9" text-anchor="middle" fill="#fff">加速度</text><text x="80" y="30" font-size="9.5" text-anchor="middle">内部：おもり＋圧電素子</text>'+
+  '<path d="M130 60 h20" stroke="#14305c" stroke-width="2" marker-end=""/><rect x="152" y="44" width="70" height="34" rx="5" fill="#2d8640"/><text x="187" y="60" font-size="10" text-anchor="middle" fill="#fff">振動変換器</text><text x="187" y="72" font-size="8.5" text-anchor="middle" fill="#fff">加速度→速度RMS</text>'+
+  '<path d="M224 60 h14" stroke="#14305c" stroke-width="2"/><text x="242" y="56" font-size="10" fill="#14305c">4〜20mA</text><text x="242" y="70" font-size="9" fill="#5d6a7a">（傾向値）</text>'+
+  '<path d="M150 108 q5 -16 10 0 t10 0 t10 0 t10 0 t10 0 t10 0" stroke="#c4372f" fill="none"/><text x="250" y="110" font-size="9.5" fill="#c4372f">生波形は情報量が多い</text></svg>',
+  '圧電式加速度センサー：振動でおもりが圧電素子を押し、加速度に比例した電荷が出る。変換器で振動速度の実効値（mm/s）などに変換して大きさを1つの数値にする。',
+  '変換器から4〜20mA（振動速度の実効値など）。センサー単体はIEPE等の専用信号で、そのままでは一般の子機に入力できないことが多い。',
+  '振動変換器の4〜20mA出力を子機のアナログ入力へ。波形診断が必要なら、無線ではなく専用の診断装置・有線を検討。',
+  '取付位置と方向（水平・垂直・軸方向）を固定して毎回同じ条件で比較する。'],
+ ['pres','圧力',
+  '<svg viewBox="0 0 340 130"><rect x="40" y="70" width="120" height="30" fill="#e2f4f3" stroke="#0b8585"/><text x="100" y="90" font-size="10" text-anchor="middle" fill="#0b8585">配管（水圧）</text><rect x="85" y="30" width="30" height="40" fill="#c9d4e3" stroke="#14305c"/><path d="M85 64 q15 -10 30 0" stroke="#c4372f" stroke-width="2.5" fill="none"/><text x="125" y="44" font-size="10">ダイアフラム</text><text x="125" y="58" font-size="10">がたわむ</text>'+
+  '<text x="240" y="40" font-size="10.5" text-anchor="middle">たわみ → ひずみゲージ等で</text><text x="240" y="56" font-size="10.5" text-anchor="middle">電気信号に変換</text><text x="240" y="84" font-size="11" text-anchor="middle" fill="#2d8640" font-weight="700">→ 4〜20mA（2線式が多い）</text></svg>',
+  'ダイアフラム（薄い膜）が圧力でたわみ、その変形をひずみゲージや静電容量の変化で電気信号にする。',
+  '4〜20mA（2線式）が一般的。0〜5V、RS‑485出力の機種もある。',
+  '2線式なら子機またはDC24V電源からループ電源を供給し、子機のアナログ入力へ。',
+  'ポンプ吐出圧・散水圧の監視に。ゲージ圧（大気圧基準）か絶対圧かを確認。'],
+ ['flow','流量',
+  '<svg viewBox="0 0 340 130"><rect x="30" y="50" width="160" height="34" fill="#e2f4f3" stroke="#0b8585"/><path d="M40 67 h140" stroke="#0b8585" stroke-width="2" stroke-dasharray="6 6" class="flow"/><rect x="90" y="36" width="40" height="62" fill="none" stroke="#c4372f" stroke-width="2"/><text x="110" y="30" font-size="10" text-anchor="middle" fill="#c4372f">磁界</text><circle cx="110" cy="52" r="3" fill="#14305c"/><circle cx="110" cy="82" r="3" fill="#14305c"/><text x="110" y="114" font-size="10" text-anchor="middle">電極で起電力を検出</text>'+
+  '<text x="262" y="36" font-size="10.5" text-anchor="middle" font-weight="700" fill="#14305c">電磁流量計</text><text x="262" y="54" font-size="10" text-anchor="middle">導電性の液体が磁界を</text><text x="262" y="68" font-size="10" text-anchor="middle">横切ると電圧が発生</text><text x="262" y="86" font-size="10" text-anchor="middle">（ファラデーの法則）</text><text x="262" y="108" font-size="10" text-anchor="middle" fill="#5d6a7a">後付け：外付け超音波式</text></svg>',
+  '電磁流量計：磁界の中を導電性の液体が流れると、流速に比例した電圧が生じる（ファラデーの電磁誘導）。超音波流量計：流れに沿う方向と逆方向の超音波の伝わる時間差から流速を求める。',
+  '瞬時流量を4〜20mA、積算量をパルスで出力する機種が多い。RS‑485通信付きの機種もある。',
+  '4〜20mAを子機のアナログ入力へ、積算はパルス入力へ（子機の対応を確認）。流量計本体の電源（AC/DC24V）が別途必要。',
+  '上流・下流の直管長、満水状態での設置が必要（条件は機種の仕様で確認）。'],
+ ['lvl','水位',
+  '<svg viewBox="0 0 340 130"><rect x="30" y="30" width="140" height="80" fill="none" stroke="#14305c" stroke-width="2"/><rect x="31" y="60" width="138" height="49" fill="#e2f4f3"/><path d="M31 60 q10 -4 20 0 t20 0 t20 0 t20 0 t20 0 t20 0 t17 0" stroke="#0b8585" fill="none"/><line x1="70" y1="20" x2="70" y2="102" stroke="#5d6a7a" stroke-width="1.5"/><rect x="64" y="98" width="12" height="10" fill="#2d8640"/><text x="84" y="104" font-size="9" fill="#2d8640">投込式（水圧）</text><line x1="130" y1="20" x2="130" y2="56" stroke="#c27c00" stroke-width="2"/><line x1="140" y1="20" x2="140" y2="84" stroke="#c27c00" stroke-width="2"/><text x="135" y="16" font-size="9" text-anchor="middle" fill="#c27c00">電極式</text><path d="M60 92 v-28" stroke="#c4372f" stroke-width="1.2" stroke-dasharray="3 2"/><text x="40" y="80" font-size="9" fill="#c4372f">h</text>'+
+  '<text x="258" y="40" font-size="10.5" text-anchor="middle" font-weight="700" fill="#14305c">投込式水位計</text><text x="258" y="58" font-size="10" text-anchor="middle">水圧 P＝ρ×g×h</text><text x="258" y="72" font-size="9" text-anchor="middle" fill="#5d6a7a">ρ:密度 g:重力加速度 h:水深</text><text x="258" y="94" font-size="10.5" text-anchor="middle" font-weight="700" fill="#c27c00">電極式・フロート</text><text x="258" y="110" font-size="10" text-anchor="middle">上限・下限をON/OFFで</text></svg>',
+  '投込式：水底のセンサーが水圧を測り、P＝ρgh から水深を求める。電極式：電極間に水があると電気が流れることを利用。フロート：浮きの上下でスイッチが動作。超音波・電波式：水面までの反射時間を測る。',
+  '投込式は4〜20mA（連続値）。電極式・フロートは無電圧接点（上限・下限）。',
+  '連続値は子機のアナログ入力、上下限は接点入力へ。重要な低水位は有線でインターロック。',
+  '波立ち・泡・補給水の吐出口を避ける。スケール・スライム付着で誤動作するので定期清掃。']
+];
+W.sensors=function(el){
+  el.innerHTML=seg('s',SEN.map(function(s){return [s[0],s[1]]}),'temp')+'<div class="sp"></div>';
+  function show(k){
+    var s=SEN.filter(function(x){return x[0]===k})[0];
+    $('.sp',el).innerHTML='<div class="fig">'+s[2]+'</div>'+
+     '<div class="k k3" style="margin-top:6px"><b>測定原理：</b>'+s[3]+'</div>'+
+     '<div class="pt"><div><b>出力信号</b>'+s[4]+'</div><div><b>無線子機への接続</b>'+s[5]+'</div></div>'+
+     '<div class="k k4"><b>冷却塔での注意：</b>'+s[6]+'</div>';
+  }
+  bindSeg(el,'s',show); show('temp');
+};
+
+/* 5-1 冷却塔 */
+W.tower=function(el){
+  var pins=[[1,28,190],[2,302,150],[3,30,322],[4,330,246],[5,180,318],[6,264,70],[7,302,352]];
+  var h='<svg viewBox="0 0 340 400" role="img" aria-label="冷却塔とセンサー設置位置">'+
+  '<defs><pattern id="fillp" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L8 0 M-2 2 L2 -2 M6 10 L10 6" stroke="#9fb3cf" stroke-width="1"/></pattern></defs>'+
+  '<rect x="0" y="372" width="340" height="28" fill="#e8ecf1"/>'+
+  // 架台
+  '<g fill="#5d6a7a"><rect x="66" y="338" width="208" height="8"/><rect x="72" y="346" width="8" height="26"/><rect x="166" y="346" width="8" height="26"/><rect x="260" y="346" width="8" height="26"/></g>'+
+  '<text x="200" y="368" font-size="9" fill="#fff">鋼製架台</text>'+
+  // 水槽
+  '<rect x="70" y="300" width="200" height="38" fill="#e2f4f3" stroke="#14305c" stroke-width="2"/>'+
+  '<path d="M72 314 q8 -4 16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t16 0 t4 0" stroke="#0b8585" fill="none" stroke-width="1.5"/>'+
+  '<text x="110" y="332" font-size="9" fill="#0b8585">冷却水槽</text>'+
+  // ケーシング
+  '<rect x="70" y="110" width="200" height="190" fill="#eef2f8" stroke="#14305c" stroke-width="2"/>'+
+  // ルーバ
+  '<g stroke="#14305c" stroke-width="1.5"><path d="M70 246 l14 8 M70 258 l14 8 M70 270 l14 8 M70 282 l14 8"/><path d="M270 246 l-14 8 M270 258 l-14 8 M270 270 l-14 8 M270 282 l-14 8"/></g>'+
+  '<g fill="#0b8585"><path d="M44 270 h18 l-5 -4 M62 270 l-5 4" stroke="#0b8585" stroke-width="2" fill="none"/><path d="M296 270 h-18 l5 -4 M278 270 l5 4" stroke="#0b8585" stroke-width="2" fill="none"/></g>'+
+  '<text x="50" y="290" font-size="9" fill="#0b8585">外気</text>'+
+  // 充填材
+  '<rect x="90" y="172" width="160" height="62" fill="url(#fillp)" stroke="#9fb3cf"/><text x="170" y="207" font-size="10" text-anchor="middle" fill="#21467f" font-weight="700">充填材</text>'+
+  // 散水
+  '<line x1="90" y1="150" x2="270" y2="150" stroke="#c4372f" stroke-width="4"/>'+
+  '<g fill="#0b8585">'+[104,128,152,176,200,224,248].map(function(x){return '<path d="M'+x+' 152 l-5 8 h10z"/><circle cx="'+(x-4)+'" cy="166" r="1.6"/><circle cx="'+(x+4)+'" cy="164" r="1.6"/>'}).join('')+'</g>'+
+  // エリミネータ
+  '<rect x="90" y="118" width="160" height="14" fill="#fff" stroke="#9fb3cf"/><path d="M94 125 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5 l6 -5 l6 5" stroke="#9fb3cf" fill="none"/>'+
+  '<text x="170" y="144" font-size="8.5" text-anchor="middle" fill="#5d6a7a">エリミネータ（飛散防止）</text>'+
+  // ファンスタック
+  '<path d="M118 110 L126 58 H214 L222 110 Z" fill="#c9d4e3" stroke="#14305c" stroke-width="2"/>'+
+  '<ellipse cx="170" cy="76" rx="40" ry="6" fill="#14305c" opacity=".85"/><line x1="170" y1="76" x2="170" y2="100" stroke="#14305c" stroke-width="3"/>'+
+  '<rect x="228" y="82" width="34" height="22" rx="3" fill="#21467f"/><text x="245" y="97" font-size="8.5" text-anchor="middle" fill="#fff">モーター</text>'+
+  '<line x1="228" y1="93" x2="170" y2="96" stroke="#21467f" stroke-width="2"/>'+
+  '<g stroke="#9fb3cf" stroke-width="2" fill="none"><path d="M150 52 v-24 l-4 6 M150 28 l4 6"/><path d="M190 52 v-24 l-4 6 M190 28 l4 6"/></g><text x="170" y="22" font-size="9" text-anchor="middle" fill="#5d6a7a">排気</text>'+
+  // 配管 温水入口
+  '<path d="M330 372 V150 H270" stroke="#c4372f" stroke-width="7" fill="none"/>'+
+  '<text x="322" y="182" font-size="9" text-anchor="end" fill="#c4372f">温水（入口）</text>'+
+  // 冷水出口
+  '<path d="M70 326 H14 V372" stroke="#21467f" stroke-width="7" fill="none"/>'+
+  '<text x="22" y="352" font-size="9" fill="#21467f">冷水（出口）</text><text x="20" y="388" font-size="8.5" fill="#5d6a7a">→ 冷凍機など熱源機器へ</text>'+
+  // 動力盤
+  '<rect x="284" y="336" width="34" height="36" rx="3" fill="#5d6a7a"/><text x="301" y="384" font-size="8.5" text-anchor="middle" fill="#5d6a7a">動力盤</text>'+
+  // 外気センサー
+  '<line x1="28" y1="204" x2="28" y2="372" stroke="#5d6a7a" stroke-width="2"/><g fill="#fff" stroke="#5d6a7a"><rect x="16" y="196" width="24" height="5"/><rect x="16" y="203" width="24" height="5"/><rect x="16" y="210" width="24" height="5"/></g>';
+  pins.forEach(function(p){var d=TP[p[0]];
+    h+='<g class="pin" data-p="'+p[0]+'" tabindex="0"><circle class="pc" cx="'+p[1]+'" cy="'+p[2]+'" r="15" fill="'+d.c+'" opacity=".25"/><circle cx="'+p[1]+'" cy="'+p[2]+'" r="11" fill="'+d.c+'" stroke="#fff" stroke-width="2"/><text x="'+p[1]+'" y="'+(p[2]+4)+'" font-size="12" text-anchor="middle" fill="#fff" font-weight="800">'+p[0]+'</text></g>';
+  });
+  h+='</svg><div class="dgrid" style="grid-template-columns:repeat(auto-fill,minmax(140px,1fr))">';
+  for(var k=1;k<=7;k++) h+='<button type="button" data-p="'+k+'" style="flex-direction:row;justify-content:flex-start;padding:8px"><span style="flex:0 0 22px;height:22px;border-radius:50%;background:'+TP[k].c+';color:#fff;display:flex;align-items:center;justify-content:center;font-size:12px">'+k+'</span>'+TP[k].t+'</button>';
+  el.innerHTML=h+'</div>';
+  el.addEventListener('click',function(e){var p=e.target.closest('[data-p]');if(p) openPoint(+p.dataset.p)});
+};
+function openPoint(n){
+  var d=TP[n], rows=[['1. 何を測定するか','what'],['2. なぜ測定するか','why'],['3. どこに設置するか','where'],['4. どんなセンサーか','sensor'],['5. 出力信号','sig'],['6. 無線化の注意点','wl'],['7. データの活用','use']];
+  var h='<h3><span style="display:inline-flex;width:28px;height:28px;border-radius:50%;background:'+d.c+';color:#fff;align-items:center;justify-content:center;font-size:14px;margin-right:6px">'+n+'</span>'+d.t+'</h3>';
+  rows.forEach(function(r){h+='<div class="sh-sec"><b>'+r[0]+'</b>'+d[r[1]]+'</div>'});
+  openSheet(h);
+}
+
+/* 5-4 親機の位置 */
+W.gwpos=function(el){
+  var POS={
+   a:{x:64,y:338,c:'#c4372f',t:'A：電気室の鋼製盤の中',r:'ng',m:'×  建屋の壁と鋼製盤の二重の遮蔽、高さも低い。電波はほとんど届かない。LANと電源は取りやすいが、電波的には最悪。盤内に置くならアンテナだけ屋外・高所へ出す。'},
+   b:{x:60,y:182,c:'#2d8640',t:'B：事務所棟屋上（ポール上）',r:'ok',m:'○  子機（塔の上部）と見通しがあり、アンテナが高くフレネルゾーンも確保しやすい。屋上まで電源・LANを引く工事、防水・雷対策は必要。'},
+   c:{x:292,y:352,c:'#c27c00',t:'C：冷却塔の裏の地上',r:'mid',m:'△  距離は近いが、子機との間に鋼製の塔があり見通しがない。地上近くでフレネルゾーンも欠ける。回折・反射頼みで不安定になりやすい。'}
+  };
+  el.innerHTML=seg('p',[['a','A：盤内'],['b','B：屋上'],['c','C：塔の裏']],'b')+
+  '<svg viewBox="0 0 340 380"><rect x="0" y="360" width="340" height="20" fill="#e8ecf1"/>'+
+  '<rect x="10" y="200" width="110" height="160" fill="#eef2f8" stroke="#14305c" stroke-width="2"/><text x="65" y="228" font-size="10" text-anchor="middle" fill="#14305c" font-weight="700">事務所棟</text>'+
+  '<g fill="#cfe0f2" stroke="#9fb3cf">'+[0,1,2].map(function(i){return '<rect x="'+(22+i*32)+'" y="240" width="22" height="18"/><rect x="'+(22+i*32)+'" y="278" width="22" height="18"/>'}).join('')+'</g>'+
+  '<rect x="44" y="318" width="40" height="40" fill="#5d6a7a"/><text x="64" y="314" font-size="8.5" text-anchor="middle" fill="#5d6a7a">電気室の盤</text>'+
+  '<line x1="60" y1="200" x2="60" y2="180" stroke="#5d6a7a" stroke-width="2"/>'+
+  '<rect x="190" y="200" width="90" height="140" fill="#9fb3cf" stroke="#14305c" stroke-width="2"/><path d="M204 200 L210 172 H260 L266 200Z" fill="#c9d4e3" stroke="#14305c" stroke-width="2"/>'+
+  '<g fill="#5d6a7a"><rect x="190" y="340" width="90" height="6"/><rect x="194" y="346" width="6" height="14"/><rect x="270" y="346" width="6" height="14"/></g>'+
+  '<text x="235" y="270" font-size="10" text-anchor="middle" fill="#14305c" font-weight="700">冷却塔（鋼製）</text>'+
+  '<rect x="176" y="186" width="16" height="12" rx="2" fill="#0b8585"/><line x1="184" y1="186" x2="184" y2="172" stroke="#0b8585" stroke-width="2.5"/><text x="150" y="168" font-size="9" fill="#0b8585" font-weight="700">子機</text>'+
+  '<path class="lk" fill="none" stroke-width="3"/><g class="gw"><rect x="-10" y="-8" width="20" height="14" rx="3" fill="#14305c"/><line x1="0" y1="-8" x2="0" y2="-20" stroke="#14305c" stroke-width="2.5"/></g>'+
+  '<text class="lbl" font-size="10" font-weight="700" text-anchor="middle"></text></svg><div class="res"></div>';
+  function upd(k){
+    var p=POS[k], g=$('.gw',el); g.setAttribute('transform','translate('+p.x+','+p.y+')');
+    var lk=$('.lk',el); lk.setAttribute('stroke',p.c);
+    if(k==='b'){lk.setAttribute('d','M184 172 L'+p.x+' '+(p.y-20));lk.setAttribute('stroke-dasharray','');lk.setAttribute('class','lk flow')}
+    else if(k==='a'){lk.setAttribute('d','M184 172 L'+(p.x+20)+' '+(p.y-20));lk.setAttribute('stroke-dasharray','3 5');lk.setAttribute('class','lk')}
+    else {lk.setAttribute('d','M184 172 Q 236 120 '+p.x+' '+(p.y-20));lk.setAttribute('stroke-dasharray','3 5');lk.setAttribute('class','lk')}
+    var l=$('.lbl',el); l.setAttribute('x',Math.min(280,Math.max(60,p.x))); l.setAttribute('y',k==='b'?150:(k==='a'?310:300)); l.setAttribute('fill',p.c); l.textContent=p.t;
+    var r=$('.res',el); r.className='res '+p.r; r.textContent=p.m;
+  }
+  bindSeg(el,'p',upd); upd('b');
+};
+
+/* 5-6 チェックリスト */
+W.checklist=function(el){
+  var h='';CHK.forEach(function(c,i){h+='<label><input type="checkbox" data-i="'+i+'"'+(S.chk[i]?' checked':'')+'><span>'+c+'</span></label>'});
+  h+='<div class="note cnt" style="text-align:right"></div>';
+  el.innerHTML=h;
+  function cnt(){var n=0;CHK.forEach(function(c,i){if(S.chk[i])n++});$('.cnt',el).textContent=n+' / '+CHK.length+' 項目チェック済み（端末に保存）'}
+  el.addEventListener('change',function(e){var i=e.target.dataset.i;if(i===undefined)return;S.chk[i]=e.target.checked;save();cnt()}); cnt();
+};
+
+function initWidgets(root){
+  $$('[data-w]',root).forEach(function(el){if(el._init) return; el._init=true; var f=W[el.dataset.w]; if(f){try{f(el)}catch(e){el.innerHTML='<div class="res ng small">図の表示でエラー：'+e.message+'</div>'}}});
+}
+
+/* ================= クイズ ================= */
+function shuffle(a){var r=a.slice();for(var i=r.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=r[i];r[i]=r[j];r[j]=t}return r}
+function renderQuiz(el,id,force){
+  if(el._q&&!force) return;
+  var Q=QZ[id]; if(!Q) return;
+  var st={i:0,score:0,wrong:[]}; el._q=st;
+  var title=id==='c6'?'実務演習':'章末ミニテスト';
+  function q(){
+    var it=Q[st.i], ord=shuffle(it.o.map(function(o,k){return k}));
+    var h='<div class="qhd"><b style="color:var(--navy)">'+title+'</b><span>'+(st.i+1)+' / '+Q.length+'</span></div><div class="qbar"><i style="width:'+(st.i/Q.length*100)+'%"></i></div>';
+    h+='<div class="qq">Q'+(st.i+1)+'. '+it.q+'</div>';
+    ord.forEach(function(k,n){h+='<button type="button" class="qo" data-k="'+k+'">'+'ABCD'[n]+'. '+it.o[k]+'</button>'});
+    h+='<div class="qx"></div>';
+    el.innerHTML=h;
+    $$('.qo',el).forEach(function(b){b.addEventListener('click',function(){answer(+b.dataset.k)})});
+  }
+  function answer(k){
+    var it=Q[st.i], ok=k===0;
+    if(ok) st.score++; else st.wrong.push(st.i);
+    $$('.qo',el).forEach(function(b){var kk=+b.dataset.k;b.disabled=true;if(kk===0)b.classList.add('c');else if(kk===k)b.classList.add('w')});
+    $('.qx',el).innerHTML='<div class="qexp"><div class="v '+(ok?'c':'w')+'">'+(ok?'⭕ 正解！':'❌ 不正解')+'</div>'+(ok?'':'<div class="small"><b>正解：</b>'+it.o[0]+'</div>')+'<div style="margin-top:4px">'+it.e+'</div></div>'+
+      '<button type="button" class="qnext">'+(st.i<Q.length-1?'次の問題へ ▶':'結果を見る')+'</button>';
+    $('.qnext',el).addEventListener('click',function(){st.i++; if(st.i<Q.length) {q(); scrollIntoViewSafe(el);} else end();});
+    scrollIntoViewSafe($('.qexp',el));
+  }
+  function end(){
+    var pct=Math.round(st.score/Q.length*100), prev=S.quiz[id]||{};
+    S.quiz[id]={best:Math.max(prev.best||0,pct),last:pct,n:(prev.n||0)+1,date:new Date().toLocaleDateString('ja-JP')}; save();
+    var h='<div class="qscore"><div class="small">'+title+'の結果</div><div class="big">'+st.score+' / '+Q.length+'</div><div class="small">正答率 '+pct+'%（ベスト '+S.quiz[id].best+'%・保存済み）</div>';
+    h+='<div class="res '+(pct>=80?'ok':(pct>=60?'mid':'ng'))+' small">'+(pct>=80?'合格ライン（80%）クリア！':'80%以上を目指して、間違えた問題を復習しましょう')+'</div></div>';
+    if(st.wrong.length){h+='<div class="qrev"><b>間違えた問題</b>';st.wrong.forEach(function(i){h+='<div><span class="x">Q'+(i+1)+'</span> '+Q[i].q+'<br><span class="small" style="color:var(--ins)">正解：'+Q[i].o[0]+'</span></div>'});h+='</div>';}
+    h+='<button type="button" class="qnext retry">もう一度挑戦する</button>';
+    el.innerHTML=h;
+    $('.retry',el).addEventListener('click',function(){renderQuiz(el,id,true);scrollIntoViewSafe(el)});
+    if(id==='c6'&&pct>=80&&!S.done[6]){S.done[6]=true;save();updDone();}
+  }
+  q();
+}
+function scrollIntoViewSafe(e){try{e.scrollIntoView({behavior:'smooth',block:'nearest'})}catch(x){try{e.scrollIntoView(false)}catch(y){}}}
+
+/* ================= 画面遷移 ================= */
+var LS=$$('.ls'), BY={}; LS.forEach(function(s){var c=+s.dataset.ch;(BY[c]=BY[c]||[]).push(s)});
+var cur={ch:0,i:0};
+var IC={home:'<svg viewBox="0 0 24 24"><path d="M3 11 L12 4 L21 11 V20 H14 V14 H10 V20 H3Z" fill="currentColor"/></svg>',
+ book:'<svg viewBox="0 0 24 24"><path d="M4 5 a2 2 0 0 1 2 -2 H20 V19 H6 a2 2 0 0 0 -2 2Z M6 19 H20 V21 H6" fill="none" stroke="currentColor" stroke-width="2"/></svg>',
+ test:'<svg viewBox="0 0 24 24"><path d="M5 12 l4 4 l10 -10" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>'};
+
+function setView(id){$$('.view').forEach(function(v){v.classList.toggle('on',v.id===id)}); window.scrollTo(0,0);}
+function bar(mode){
+  var b=$('#bbar');
+  if(mode==='lesson'){
+    var n=BY[cur.ch].length;
+    b.className='lesson';
+    b.innerHTML='<button type="button" class="bp"'+(cur.i===0?' disabled':'')+'>◀ 前へ</button><button type="button" class="bi" disabled>'+(cur.i+1)+' / '+n+'</button><button type="button" class="bn">'+(cur.i<n-1?'次へ ▶':'目次へ ✓')+'</button>';
+    $('.bp',b).addEventListener('click',function(){if(cur.i>0)showLesson(cur.i-1)});
+    $('.bn',b).addEventListener('click',function(){if(cur.i<n-1)showLesson(cur.i+1);else goHome()});
+  }else{
+    b.className='';
+    b.innerHTML='<button type="button" data-go="home"'+(mode==='home'?' class="on"':'')+'>'+IC.home+'目次</button><button type="button" data-go="glos"'+(mode==='glos'?' class="on"':'')+'>'+IC.book+'用語集</button><button type="button" data-go="tests"'+(mode==='tests'?' class="on"':'')+'>'+IC.test+'テスト結果</button>';
+    $$('button',b).forEach(function(x){x.addEventListener('click',function(){var g=x.dataset.go;if(g==='home')goHome();else if(g==='glos')goGlos();else goTests()})});
+  }
+}
+function goHome(){cur.ch=0;setView('home');$('#backBtn').hidden=true;$('#hdrTitle').textContent='無線×冷却塔IoT 学習';renderHome();bar('home');}
+function goGlos(){cur.ch=0;setView('glos');$('#backBtn').hidden=false;$('#hdrTitle').textContent='用語集';renderGlos();bar('glos');}
+function goTests(){cur.ch=0;setView('tests');$('#backBtn').hidden=false;$('#hdrTitle').textContent='テスト結果';renderTests();bar('tests');}
+function openCh(ch,i){
+  cur.ch=ch; setView('chap'); $('#backBtn').hidden=false; $('#hdrTitle').textContent='第'+ch+'章 '+CH[ch-1].t;
+  var tabs=$('#ltabs'), h='';
+  BY[ch].forEach(function(s,k){h+='<button type="button" data-k="'+k+'">'+(k+1)+'. '+s.dataset.t+'</button>'});
+  tabs.innerHTML=h;
+  $$('button',tabs).forEach(function(b){b.addEventListener('click',function(){showLesson(+b.dataset.k)})});
+  LS.forEach(function(s){s.classList.remove('on')});
+  showLesson(i||0);
+}
+function showLesson(i){
+  var list=BY[cur.ch]; cur.i=i;
+  list.forEach(function(s,k){s.classList.toggle('on',k===i)});
+  var sec=list[i];
+  S.seen[cur.ch+'-'+i]=true; S.last={ch:cur.ch,i:i}; save();
+  $$('#ltabs button').forEach(function(b,k){b.classList.toggle('on',k===i);b.classList.toggle('seen',!!S.seen[cur.ch+'-'+k])});
+  var on=$('#ltabs button.on'); if(on){try{on.scrollIntoView({inline:'center',block:'nearest'})}catch(e){}}
+  initWidgets(sec);
+  $$('.quiz',sec).forEach(function(q){renderQuiz(q,q.dataset.quiz)});
+  $('#donebox').hidden=(i!==list.length-1);
+  updDone();
+  window.scrollTo(0,0);
+  bar('lesson');
+}
+function updDone(){
+  var d=!!S.done[cur.ch], b=$('#doneBtn');
+  b.textContent=d?'✓ 学習完了済み（タップで取り消し）':'この章を学習完了にする';
+  b.classList.toggle('is',d);
+  $('#doneMsg').textContent=d?'この章は学習完了として記録されています。':'この章の内容を理解できたら、学習完了にしましょう。';
+}
+$('#doneBtn').addEventListener('click',function(){S.done[cur.ch]=!S.done[cur.ch];save();updDone();});
+
+function renderHome(){
+  var h='', done=0;
+  CH.forEach(function(c,k){
+    var ch=k+1, n=BY[ch].length, seen=0; for(var i=0;i<n;i++) if(S.seen[ch+'-'+i]) seen++;
+    var d=!!S.done[ch]; if(d) done++;
+    var q=S.quiz['c'+ch];
+    h+='<button type="button" class="chcard'+(d?' done':'')+'" data-ch="'+ch+'"><div class="no">'+(d?'✓':ch)+'</div><div class="cb"><div class="ct">第'+ch+'章 '+c.t+'</div><div class="cs">'+c.s+'</div><div class="st">'+
+      (c.tag?'<span class="chip imp">'+c.tag+'</span>':'')+'<span class="chip'+(seen===n?' ok':'')+'">閲覧 '+seen+'/'+n+'</span>'+(q?'<span class="chip'+(q.best>=80?' ok':'')+'">テスト最高 '+q.best+'%</span>':'')+(d?'<span class="chip ok">学習完了</span>':'')+'</div></div></button>';
+  });
+  if(S.last&&BY[S.last.ch]&&BY[S.last.ch][S.last.i]) h='<button type="button" class="chcard" data-ch="'+S.last.ch+'" data-i="'+S.last.i+'" style="border:2px solid var(--navy)"><div class="no" style="background:var(--navy);color:#fff">▶</div><div class="cb"><div class="ct">続きから学習</div><div class="cs">第'+S.last.ch+'章 '+BY[S.last.ch][S.last.i].dataset.t+'</div></div></button>'+h;
+  $('#chlist').innerHTML=h;
+  $('#pfill').style.width=(done/6*100)+'%'; $('#pnum').textContent='学習完了 '+done+' / 6 章';
+}
+$('#chlist').addEventListener('click',function(e){var b=e.target.closest('.chcard');if(!b)return;openCh(+b.dataset.ch,b.dataset.i?+b.dataset.i:0)});
+
+function renderGlos(){
+  var q=($('#gq').value||'').trim().toLowerCase(), keys=Object.keys(G), h='';
+  keys.sort(function(a,b){return G[a][0].localeCompare(G[b][0],'ja')});
+  keys.forEach(function(k){var g=G[k]; if(q&&(g[0]+g[2]).toLowerCase().indexOf(q)<0) return;
+    h+='<button type="button" class="gitem" data-g="'+k+'"><b style="color:'+CATC[g[1]]+'">'+g[0]+'</b> <span class="chip" style="display:inline-block;margin-left:4px">'+CATN[g[1]]+'</span><span>'+g[2]+'</span></button>'});
+  $('#glist').innerHTML=h||'<p class="note">該当する用語がありません</p>';
+}
+$('#gq').addEventListener('input',renderGlos);
+
+function renderTests(){
+  var h='<div class="hero" style="padding:14px"><h1 style="font-size:17px">テスト結果（端末に保存）</h1><p>各章の章末ミニテストと第6章の実務演習の記録です。80%以上が合格ラインです。</p></div>';
+  CH.forEach(function(c,k){var ch=k+1, q=S.quiz['c'+ch];
+    h+='<button type="button" class="chcard" data-ch="'+ch+'"><div class="no">'+ch+'</div><div class="cb"><div class="ct">'+(ch===6?'実務演習（'+QZ.c6.length+'問）':'第'+ch+'章 ミニテスト（'+QZ['c'+ch].length+'問）')+'</div><div class="cs">'+(q?'最高 '+q.best+'%　前回 '+q.last+'%　挑戦 '+q.n+'回（'+q.date+'）':'未受験')+'</div></div></button>';});
+  $('#testsWrap').innerHTML=h;
+}
+$('#testsWrap').addEventListener('click',function(e){var b=e.target.closest('.chcard');if(!b)return;var ch=+b.dataset.ch;openCh(ch,BY[ch].length-1);setTimeout(function(){var q=$('.ls.on .quiz');if(q)scrollIntoViewSafe(q)},120)});
+
+/* ---- シート（用語・詳細） ---- */
+function openSheet(html){var s=$('#sheet');s.innerHTML='<div class="grab"></div>'+html+'<button type="button" class="close">閉じる</button>';s.scrollTop=0;s.classList.add('on');$('#sheetBg').classList.add('on');$('.close',s).addEventListener('click',closeSheet)}
+function closeSheet(){$('#sheet').classList.remove('on');$('#sheetBg').classList.remove('on')}
+$('#sheetBg').addEventListener('click',closeSheet);
+function openTerm(k){var g=G[k];if(!g)return;openSheet('<div class="cat" style="color:'+CATC[g[1]]+'">■ '+CATN[g[1]]+'</div><h3>'+g[0]+'</h3><p>'+g[2]+'</p>')}
+document.addEventListener('click',function(e){var t=e.target.closest('.g, .gitem');if(t&&t.dataset.g){openTerm(t.dataset.g)}});
+
+$('#backBtn').addEventListener('click',goHome);
+$('#glosBtn').addEventListener('click',goGlos);
+$('#resetBtn').addEventListener('click',function(){if(window.confirm('学習進捗・テスト結果・チェックリストをすべて消去します。よろしいですか？')){S={done:{},seen:{},quiz:{},chk:{}};MEM=null;try{localStorage.removeItem(KEY)}catch(e){};$$('[data-w="checklist"]').forEach(function(c){c._init=false});$$('.quiz').forEach(function(q){q._q=null});goHome();}});
+
+/* ================= バックアップ・復元（追加） ================= */
+(function(){
+  var FMT='cooling_tower_backup';
+  function isObj(v){return v!==null&&typeof v==='object'&&!Array.isArray(v)}
+  function isInt(v){return typeof v==='number'&&isFinite(v)&&Math.floor(v)===v}
+  function pad(n){return (n<10?'0':'')+n}
+  function today(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
+  function summary(d){
+    var c=function(o){var n=0;if(isObj(o))Object.keys(o).forEach(function(k){if(o[k])n++});return n};
+    return '学習完了 '+c(d.done)+'/'+CH.length+' 章、閲覧 '+c(d.seen)+' ページ、テスト記録 '+(isObj(d.quiz)?Object.keys(d.quiz).length:0)+' 件、チェックリスト '+c(d.chk)+'/'+CHK.length+' 項目';
+  }
+
+  /* 構造の検証：問題があればエラー文の配列を返す（空なら正常） */
+  function validate(d){
+    var er=[];
+    if(!isObj(d)) return ['データがオブジェクト形式ではありません'];
+    Object.keys(d).forEach(function(k){if(['done','seen','quiz','chk','last'].indexOf(k)<0) er.push('想定外の項目「'+k+'」があります')});
+    ['done','seen','quiz','chk'].forEach(function(k){if(!isObj(d[k])) er.push('「'+k+'」がない、または形式が違います')});
+    if(er.length) return er;
+    Object.keys(d.done).forEach(function(k){
+      if(!/^[1-9]\d*$/.test(k)||+k>CH.length) er.push('done：章番号「'+k+'」が不正です');
+      else if(typeof d.done[k]!=='boolean') er.push('done：第'+k+'章の値が true/false ではありません');
+    });
+    Object.keys(d.seen).forEach(function(k){
+      var m=/^(\d+)-(\d+)$/.exec(k);
+      if(!m||!BY[+m[1]]||+m[2]>=BY[+m[1]].length) er.push('seen：ページ番号「'+k+'」が不正です');
+      else if(typeof d.seen[k]!=='boolean') er.push('seen：「'+k+'」の値が true/false ではありません');
+    });
+    Object.keys(d.quiz).forEach(function(k){
+      var q=d.quiz[k];
+      if(!QZ[k]){er.push('quiz：テスト名「'+k+'」が不正です');return}
+      if(!isObj(q)){er.push('quiz：「'+k+'」の形式が違います');return}
+      Object.keys(q).forEach(function(f){if(['best','last','n','date'].indexOf(f)<0) er.push('quiz：「'+k+'」に想定外の項目「'+f+'」があります')});
+      ['best','last'].forEach(function(f){if(typeof q[f]!=='number'||!isFinite(q[f])||q[f]<0||q[f]>100) er.push('quiz：「'+k+'」の'+f+'が0〜100の数値ではありません')});
+      if(!isInt(q.n)||q.n<1) er.push('quiz：「'+k+'」の挑戦回数nが不正です');
+      if(typeof q.date!=='string'||q.date.length>40) er.push('quiz：「'+k+'」の日付が不正です');
+    });
+    Object.keys(d.chk).forEach(function(k){
+      if(!/^\d+$/.test(k)||+k>=CHK.length) er.push('chk：項目番号「'+k+'」が不正です');
+      else if(typeof d.chk[k]!=='boolean') er.push('chk：項目'+k+'の値が true/false ではありません');
+    });
+    if(d.last!==undefined&&d.last!==null){
+      var L=d.last;
+      if(!isObj(L)||!isInt(L.ch)||!isInt(L.i)||Object.keys(L).length!==2||!BY[L.ch]||L.i<0||L.i>=BY[L.ch].length) er.push('last：「続きから学習」の位置が不正です');
+    }
+    return er;
+  }
+
+  /* ① バックアップ */
+  function download(name,text){
+    var blob=new Blob([text],{type:'application/json'});
+    var file=null; try{file=new File([blob],name,{type:'application/json'})}catch(e){}
+    /* ホーム画面から起動したiPhoneでは共有シート（「ファイルに保存」）を使う */
+    if(window.navigator.standalone&&file&&navigator.canShare&&navigator.canShare({files:[file]})){
+      navigator.share({files:[file]}).catch(function(e){if(e&&e.name!=='AbortError') linkDownload(blob,name)});
+      return;
+    }
+    linkDownload(blob,name);
+  }
+  function linkDownload(blob,name){
+    var url=URL.createObjectURL(blob), a=document.createElement('a');
+    a.href=url; a.download=name; a.style.display='none'; document.body.appendChild(a); a.click();
+    setTimeout(function(){URL.revokeObjectURL(url);a.remove()},4000);
+  }
+  $('#bkExport').addEventListener('click',function(){
+    var raw=null;
+    try{raw=localStorage.getItem(KEY)}catch(e){window.alert('この環境では端末の保存領域（localStorage）を読み取れないため、バックアップできません。');return}
+    if(!raw){window.alert('保存されている学習データがまだありません。\n章を開く・テストを受けるなどすると記録が作られ、バックアップできるようになります。');return}
+    var data; try{data=JSON.parse(raw)}catch(e){window.alert('保存データが壊れているため、バックアップを作成できませんでした。');return}
+    var out={format:FMT,key:KEY,exportedAt:new Date().toISOString(),data:data};
+    download('cooling_tower_backup_'+today()+'.json',JSON.stringify(out,null,2));
+  });
+
+  /* ② 復元 */
+  var inp=$('#bkFile');
+  $('#bkImport').addEventListener('click',function(){inp.value='';inp.click()});
+  inp.addEventListener('change',function(){
+    var f=inp.files&&inp.files[0]; if(!f) return;
+    if(f.size>1024*1024){window.alert('ファイルが大きすぎます（1MB超）。このアプリのバックアップファイルではない可能性があります。\n既存データは変更していません。');return}
+    var rd=new FileReader();
+    rd.onerror=function(){window.alert('ファイルを読み込めませんでした。\n既存データは変更していません。')};
+    rd.onload=function(){
+      var obj, data, er;
+      try{obj=JSON.parse(String(rd.result).replace(/^\uFEFF/,''))}catch(e){window.alert('JSONファイルとして読み込めませんでした。\n既存データは変更していません。');return}
+      if(isObj(obj)&&obj.format===FMT){
+        if(obj.key!==KEY){window.alert('別のアプリ（保存キー：'+obj.key+'）のバックアップです。\n既存データは変更していません。');return}
+        data=obj.data;
+      }else data=obj; /* 保存データそのもの（旧形式）も受け付ける */
+      er=validate(data);
+      if(er.length){window.alert('バックアップファイルの内容が正しくないため、復元を中止しました。\n既存データは変更していません。\n\n'+er.slice(0,5).join('\n')+(er.length>5?'\n…ほか'+(er.length-5)+'件':''));return}
+      var nd={done:data.done,seen:data.seen,quiz:data.quiz,chk:data.chk};
+      if(isObj(data.last)) nd.last=data.last;
+      var curTxt; try{var cr=localStorage.getItem(KEY);curTxt=cr?summary(JSON.parse(cr)):'保存データなし'}catch(e){curTxt=summary(S)}
+      var when=(isObj(obj)&&obj.exportedAt)?new Date(obj.exportedAt).toLocaleString('ja-JP'):'不明';
+      if(!window.confirm('【確認】現在の学習データを、バックアップの内容で上書きします。\n上書きした現在のデータは元に戻せません。\n\n■ 現在のデータ\n'+curTxt+'\n\n■ 復元するデータ（'+when+' 保存）\n'+summary(nd)+'\n\n復元してよろしいですか？')) return;
+      var txt=JSON.stringify(nd);
+      try{localStorage.setItem(KEY,txt)}catch(e){window.alert('端末への保存に失敗しました（容量不足や保存禁止の設定など）。\n既存データは変更していません。');return}
+      var chk=null; try{chk=localStorage.getItem(KEY)}catch(e){}
+      if(chk!==txt){window.alert('保存結果の確認に失敗しました。もう一度お試しください。');return}
+      S=load(); MEM=S;
+      window.alert('復元しました。画面を再読み込みして反映します。');
+      location.reload();
+    };
+    rd.readAsText(f);
+  });
+})();
+
+goHome();
+
+})();
+</script>
+<script>
+/* PWA：Service Worker登録（追加）。学習データ（localStorage）には一切触れない */
+(function(){
+  if(!('serviceWorker' in navigator)) return;
+  if(location.protocol!=='https:'&&location.hostname!=='localhost'&&location.hostname!=='127.0.0.1') return;
+  window.addEventListener('load',function(){
+    navigator.serviceWorker.register('service-worker.js').catch(function(){});
+    /* 端末の容量不足時にデータが自動削除されにくくするよう依頼（対応端末のみ） */
+    try{if(navigator.storage&&navigator.storage.persist) navigator.storage.persist().catch(function(){})}catch(e){}
+  });
+})();
+</script>
+</body>
+</html>
